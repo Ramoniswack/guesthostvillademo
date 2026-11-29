@@ -140,7 +140,7 @@ export default function Navbar() {
             onClick={() => setOpen(false)}
             className="fixed inset-0 bg-forest-dark/35 backdrop-blur-xs"
           />
-          <div className="relative z-10 mx-3 mt-3 overflow-hidden rounded-3xl border border-forest/15 bg-white text-forest shadow-[0_24px_60px_rgba(20,41,29,0.22)]">
+          <div className="relative z-10 mx-3 mt-3 max-h-[calc(100dvh-1.5rem)] overflow-y-auto overscroll-contain rounded-3xl border border-forest/15 bg-white text-forest shadow-[0_24px_60px_rgba(20,41,29,0.22)]">
             <div className="flex h-16 items-center justify-between border-b border-forest/10 px-5">
               <Brand solid siteData={currentSite} />
               <button

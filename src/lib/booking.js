@@ -64,19 +64,25 @@ export function stayQuote(room, guests, plan, nights, mapAdd = MAP_ADD) {
       : `NPR ${mapAdd} × ${g} guests × ${n} ${n === 1 ? 'night' : 'nights'}`)
     : null
   if (bb.kind === 'range') {
+    const minTotal = (bb.min + mealPerNight) * n
+    const maxTotal = (bb.max + mealPerNight) * n
     return {
       kind: 'range', nights: n, guests: g,
       stayLabel: `NPR ${bb.min.toLocaleString('en-US')} – ${bb.max.toLocaleString('en-US')} × ${n} ${n === 1 ? 'night' : 'nights'}`,
       stayMin: bb.min * n, stayMax: bb.max * n,
       meal: mealPerNight * n, mealLabel: mealText,
-      min: (bb.min + mealPerNight) * n, max: (bb.max + mealPerNight) * n,
+      min: minTotal, max: maxTotal,
+      perHeadMin: Math.round(minTotal / g),
+      perHeadMax: Math.round(maxTotal / g),
     }
   }
+  const grandTotal = (bb.total + mealPerNight) * n
   return {
     kind: 'exact', nights: n, guests: g,
     stay: bb.total * n, stayLabel: `NPR ${bb.total.toLocaleString('en-US')} × ${n} ${n === 1 ? 'night' : 'nights'}`,
     meal: mealPerNight * n, mealLabel: mealText,
-    total: (bb.total + mealPerNight) * n,
+    total: grandTotal,
+    perHead: Math.round(grandTotal / g),
   }
 }
 

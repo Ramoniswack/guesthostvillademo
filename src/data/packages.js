@@ -19,7 +19,6 @@ export const packages = [
     spaceLabel: '1-BHK Private Room · Pyramid Building',
     mealsLabel: 'Daily breakfast included',
     image: '/images/room-couple.webp',
-    video: '/videos/hero-pool.mp4',
     gallery: [
       '/images/room-couple.webp',
       '/images/pyramid.webp',
@@ -55,7 +54,7 @@ export const packages = [
         text: 'Wake up to clear Annapurna & Machapuchare views followed by a freshly cooked breakfast for two.',
       },
     ],
-    roomSlugs: ['mountain-view-room', 'city-view-room'],
+    roomSlugs: ['mountain-view-room', 'city-view-room', 'suite'],
   },
   {
     id: 'family',
@@ -73,7 +72,6 @@ export const packages = [
     spaceLabel: 'Private Villa Wing or Full Dome (2–4 bedrooms)',
     mealsLabel: 'Welcome drink & daily breakfast',
     image: '/images/garden.webp',
-    video: '/videos/hero-pool.mp4',
     gallery: [
       '/images/garden.webp',
       '/images/day-aerial.webp',
@@ -109,7 +107,7 @@ export const packages = [
         text: 'Enjoy a slow group breakfast overlooking the valley before heading out to Sarangkot or Lakeside.',
       },
     ],
-    roomSlugs: ['pyramid-dome-house', 'villa-top-floor'],
+    roomSlugs: ['pyramid-dome-house', 'group-section', 'villa-top-floor', 'villa-top-plus-suite', 'ground-floor', 'villa-top-plus-group-section'],
   },
   {
     id: 'buyout',
@@ -127,7 +125,6 @@ export const packages = [
     spaceLabel: 'Full 7-BHK Estate (Main Villa + Pyramid Building)',
     mealsLabel: 'Custom group dining & breakfast',
     image: '/images/pyramid.webp',
-    video: '/videos/hero-pool.mp4',
     gallery: [
       '/images/pyramid.webp',
       '/images/night-aerial.webp',
@@ -163,7 +160,7 @@ export const packages = [
         text: 'Wrap up with breakfast on the terrace and flexible departure coordination for your group.',
       },
     ],
-    roomSlugs: ['whole-villa', 'pyramid-dome-house', 'villa-top-floor'],
+    roomSlugs: ['whole-villa', 'whole-villa-plus-pyramid', 'ground-floor', 'villa-top-plus-group-section'],
   },
 ]
 

@@ -4,6 +4,7 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { AnimatePresence, motion } from 'framer-motion'
 import { ArrowRight, CalendarDays, Check, Clock, Send, ShieldCheck, Star } from 'lucide-react'
+import { lucideByName } from '../lib/lucideByName'
 import { BookingFlow, IncludesExplorer, PackagePicker } from '../components/PackageExtras.jsx'
 import { CustomSelect, PageHeader, Reveal } from '../components/ui.jsx'
 import { extras, packageFaqs, packages } from '../data/packages.js'
@@ -20,7 +21,10 @@ export default function PackagesPage() {
   const currentReviews = backend?.home?.reviews?.length ? backend.home.reviews : reviews
   const termIcons = [CalendarDays, Clock, ShieldCheck]
   const currentBookingTerms = packagesData?.bookingTerms?.length
-    ? packagesData.bookingTerms.map((item, index) => ({ ...item, Icon: termIcons[index] ?? Check }))
+    ? packagesData.bookingTerms.map((item, index) => ({
+        ...item,
+        Icon: lucideByName(item.icon, termIcons[index] ?? Check),
+      }))
     : null
   const bookingTerms = currentBookingTerms ?? [
     { Icon: CalendarDays, title: 'Minimum stay', text: '1 night for rooms & groups; flexible for full buyouts.' },

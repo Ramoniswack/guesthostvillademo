@@ -10,12 +10,13 @@ import { useBackendData } from '../lib/backend.jsx'
 /** Check-in / check-out / guests strip that overlaps the bottom edge of the hero. Sends the choices to the rooms list. */
 export default function HeroBookingBar() {
   const backend = useBackendData()
-  const maxGuests = backend?.stays?.MAX_GUESTS ?? MAX_GUESTS
+  const maxGuests = Math.min(20, backend?.stays?.MAX_GUESTS ?? MAX_GUESTS)
   const router = useRouter()
   const [checkIn, setCheckIn] = useState('')
   const [checkOut, setCheckOut] = useState('')
   const [guests, setGuests] = useState(2)
   const today = todayISO()
+  const guestCountLabel = guests >= maxGuests ? `${maxGuests}+` : `${guests}`
 
   const submit = (event) => {
     event.preventDefault()
@@ -40,9 +41,9 @@ export default function HeroBookingBar() {
       </label>
       <div className="flex items-center gap-3 bg-white px-5 py-4">
         <Users className="h-5 w-5 shrink-0 text-sun-text" aria-hidden="true" />
-        <div className="min-w-0 flex-1"><span className={label}>Guests</span><span className="mt-1 block text-[0.95rem] font-semibold text-forest" aria-live="polite">{guests} {guests === 1 ? 'guest' : 'guests'}</span></div>
+        <div className="min-w-0 flex-1"><span className={label}>Guests</span><span className="mt-1 block text-[0.95rem] font-semibold text-forest" aria-live="polite">{guestCountLabel} {guests === 1 ? 'guest' : 'guests'}</span></div>
         <div className="flex items-center gap-2">
-          <button type="button" aria-label="Remove guest" disabled={guests <= 1} onClick={() => setGuests(guests - 1)} className={step}><Minus className="h-4 w-4" aria-hidden="true" /></button>
+          <button type="button" aria-label="Remove guest" disabled={guests <= 2} onClick={() => setGuests(guests - 1)} className={step}><Minus className="h-4 w-4" aria-hidden="true" /></button>
           <button type="button" aria-label="Add guest" disabled={guests >= maxGuests} onClick={() => setGuests(guests + 1)} className={step}><Plus className="h-4 w-4" aria-hidden="true" /></button>
         </div>
       </div>

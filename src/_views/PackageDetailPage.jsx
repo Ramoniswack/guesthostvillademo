@@ -1,5 +1,6 @@
 'use client'
 
+import { lucideByName } from '../lib/lucideByName'
 import { useState } from 'react'
 import Link from 'next/link'
 import {
@@ -55,7 +56,7 @@ export default function PackageDetailPage({ pkg: initialPkg }) {
 
   const photos = pkg.gallery?.length ? pkg.gallery : [pkg.image, '/images/pyramid.webp', '/images/garden.webp']
   const slots = {
-    left: pkg.grid?.left ?? { type: 'auto', src: pkg.video || content.detailDefaultVideo || '/videos/hero-pool.mp4' },
+    left: pkg.grid?.left ?? { type: 'auto', src: pkg.video || content.detailDefaultVideo || photos[0] },
     top: pkg.grid?.top ?? { type: 'image', src: photos[0] },
     bottom: pkg.grid?.bottom ?? { type: 'image', src: photos[1] || photos[0] },
     right: pkg.grid?.right ?? { type: 'auto', src: pkg.sideVideo || photos[2] || photos[0] },
@@ -85,7 +86,7 @@ export default function PackageDetailPage({ pkg: initialPkg }) {
 
   const iconMap = { Users, BedDouble, Coffee, Clock, CalendarDays, MapPin, Check }
   const facts = pkg.customFacts?.length
-    ? pkg.customFacts.map((f) => ({ icon: iconMap[f.icon] ?? Users, label: f.label || f.title, value: f.value || f.text }))
+    ? pkg.customFacts.map((f) => ({ icon: lucideByName(f.icon, Users), label: f.label || f.title, value: f.value || f.text }))
     : [
       { icon: Users, label: 'Group size', value: pkg.guestsRange || pkg.note },
       { icon: BedDouble, label: 'Space', value: pkg.spaceLabel || 'Private villa stay' },
@@ -374,7 +375,7 @@ export default function PackageDetailPage({ pkg: initialPkg }) {
                   <Link
                     key={room.id}
                     href={`/rooms/${room.id}`}
-                    className="group flex items-center gap-3.5 rounded-2xl border border-forest/15 bg-white p-3 shadow-soft transition hover:border-forest/35"
+                    className="group flex w-full min-w-0 items-center gap-3.5 rounded-2xl border border-forest/15 bg-white p-3 shadow-soft transition hover:border-forest/35"
                   >
                     <img
                       src={backendMediaUrl(room.image)}

@@ -1,5 +1,6 @@
 'use client'
 
+import { lucideByName } from '../lib/lucideByName'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { AnimatePresence, motion } from 'framer-motion'
@@ -90,17 +91,16 @@ export default function HomeEditorial() {
   const currentSite = backend?.site ?? site
   const currentStats = backend?.stats?.length ? backend.stats : stats
   const currentTrustBadges = backend?.trustBadges?.length ? backend.trustBadges : trustBadges
-  const iconByName = { CheckCircle2, MessageCircle, ShieldCheck, Wifi, Bath, Car, Coffee, Clock, Utensils, BedDouble, Users, Star, MapPin }
   const currentBenefits = backend?.home?.directBenefits?.length
     ? backend.home.directBenefits.map((item, index) => ({
         ...item,
-        icon: iconByName[item.icon] ?? [CheckCircle2, MessageCircle, ShieldCheck][index] ?? CheckCircle2,
+        icon: lucideByName(item.icon, [CheckCircle2, MessageCircle, ShieldCheck][index] ?? CheckCircle2),
       }))
     : directBenefits
   const currentAmenities = backend?.home?.amenities?.length
     ? backend.home.amenities.map((item, index) => ({
         ...item,
-        icon: iconByName[item.icon] ?? [Wifi, Bath, Car, Coffee, Clock, Utensils][index] ?? CheckCircle2,
+        icon: lucideByName(item.icon, [Wifi, Bath, Car, Coffee, Clock, Utensils][index] ?? CheckCircle2),
       }))
     : amenities
   const currentStayFilters = backend?.home?.stayFilters?.length ? backend.home.stayFilters : stayFilters
@@ -190,23 +190,28 @@ export default function HomeEditorial() {
           </div>
 
           <div className="mt-6 flex flex-wrap items-center justify-center gap-3 border-t border-forest/10 pt-6">
-            {currentTrustBadges.map((badge, idx) => (
-              <a
-                key={badge.name || idx}
-                href={badge.href}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 rounded-full border border-forest/15 bg-white px-4 py-2 text-xs font-semibold text-forest shadow-sm transition hover:border-forest/40"
-              >
-                {idx === 0 ? (
-                  <span className="text-sun-text">★</span>
-                ) : (
-                  <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-leaf" aria-hidden="true" />
-                )}
-                <span>{badge.name}</span>
-                {badge.detail && <span className="text-forest/50">· {badge.detail}</span>}
-              </a>
-            ))}
+            {currentTrustBadges.map((badge, idx) => {
+              const BadgeIcon = badge.icon ? lucideByName(badge.icon, idx === 0 ? Star : CheckCircle2) : null
+              return (
+                <a
+                  key={badge.name || idx}
+                  href={badge.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 rounded-full border border-forest/15 bg-white px-4 py-2 text-xs font-semibold text-forest shadow-sm transition hover:border-forest/40"
+                >
+                  {BadgeIcon ? (
+                    <BadgeIcon className="h-3.5 w-3.5 shrink-0 text-leaf" aria-hidden="true" />
+                  ) : idx === 0 ? (
+                    <span className="text-sun-text">★</span>
+                  ) : (
+                    <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-leaf" aria-hidden="true" />
+                  )}
+                  <span>{badge.name}</span>
+                  {badge.detail && <span className="text-forest/50">· {badge.detail}</span>}
+                </a>
+              )
+            })}
           </div>
         </div>
       </section>
@@ -327,7 +332,7 @@ export default function HomeEditorial() {
         </div>
       </section>
 
-      {/* 3 · Interactive Stay Collection with Group Filter Tabs */}
+      {/* 3 · Stay Collection */}
       <section className="border-t border-forest/10 bg-white section-y">
         <div className="wrap">
           <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
@@ -339,24 +344,6 @@ export default function HomeEditorial() {
             </Reveal>
 
             <div className="flex flex-wrap items-center gap-2">
-              {currentStayFilters.map((filter) => {
-                const active = stayTab === filter.id
-                return (
-                  <button
-                    key={filter.id}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() => setStayTab(filter.id)}
-                    className={`rounded-full border px-4 py-2 text-xs font-bold transition ${
-                      active
-                        ? 'border-forest bg-forest text-white'
-                        : 'border-forest/20 bg-white text-forest/75 hover:border-forest hover:text-forest'
-                    }`}
-                  >
-                    {filter.label}
-                  </button>
-                )
-              })}
               <Link
                 href={editorial?.stays?.viewAllHref || '/rooms'}
                 className="inline-flex items-center gap-1.5 rounded-full border border-forest/20 bg-white px-4 py-2 text-xs font-bold text-sun-text transition hover:border-forest hover:text-forest"
@@ -368,7 +355,7 @@ export default function HomeEditorial() {
           </div>
 
           <div className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 md:mt-12 lg:grid-cols-3 lg:items-center lg:gap-10">
-            {visibleStays.slice(0, 3).map((room, index) => (
+            {allFeaturedStays.slice(0, 3).map((room, index) => (
               <RoomCard key={room.id} room={room} featured={index === 1} />
             ))}
           </div>

@@ -12,7 +12,7 @@
 // ─────────────────────────────────────────────────────────────
 
 export const MAP_ADD = 550 // NPR per person, added to the BB rate when MAP is chosen
-export const MAX_GUESTS = 30
+export const MAX_GUESTS = 20
 
 export const buildings = [
   {
@@ -59,7 +59,7 @@ const RAW_ROOMS = [
     bhk: '1 bedroom · Pyramid Building',
     bed: 'Double bed',
     capacity: '2 guests · up to 4',
-    minGuests: 1, maxGuests: 4, defaultGuests: 2,
+    minGuests: 2, maxGuests: 4, defaultGuests: 2,
     pricing: { type: 'base+extra', base: 7200, included: 2, extra: 1500, mapBase: 1000 },
     price: 7200, rateType: 'per night',
     badge: 'Mountain view',
@@ -82,7 +82,7 @@ const RAW_ROOMS = [
     bhk: '1 bedroom · Pyramid Building',
     bed: 'Double bed',
     capacity: '2 guests · up to 4',
-    minGuests: 1, maxGuests: 4, defaultGuests: 2,
+    minGuests: 2, maxGuests: 4, defaultGuests: 2,
     pricing: { type: 'base+extra', base: 5800, included: 2, extra: 1500, mapBase: 1000 },
     price: 5800, rateType: 'per night',
     badge: 'Best value',
@@ -98,8 +98,8 @@ const RAW_ROOMS = [
     name: 'Entire Pyramid Dome House',
     code: 'MV + CV',
     building: 'pyramid',
-    kind: 'house',
-    catalog: true,
+    kind: 'combo',
+    catalog: false,
     views: ['mountain', 'city'],
     viewText: 'Mountain & city view (MV + CV)',
     bhk: '2 bedrooms · Pyramid Building',
@@ -129,7 +129,7 @@ const RAW_ROOMS = [
     bhk: 'Suite section · Main Villa',
     bed: '2 rooms + mini single bedroom',
     capacity: '2 guests · up to 4',
-    minGuests: 1, maxGuests: 4, defaultGuests: 2,
+    minGuests: 2, maxGuests: 4, defaultGuests: 2,
     pricing: { type: 'base+extra', base: 4500, included: 2, extra: 1500 },
     price: 4500, rateType: 'per night',
     badge: 'Lowest price',
@@ -191,8 +191,8 @@ const RAW_ROOMS = [
     name: 'Entire Ground Floor',
     code: 'Suite + Group',
     building: 'villa',
-    kind: 'floor',
-    catalog: true,
+    kind: 'combo',
+    catalog: false,
     whatsappOnly: true,
     views: [],
     viewText: '',
@@ -224,7 +224,7 @@ const RAW_ROOMS = [
     bhk: 'Top floor + suite · Main Villa',
     bed: 'Villa top (max 6) + suite (max 4)',
     capacity: '8 – 10 guests',
-    minGuests: 8, maxGuests: 10, defaultGuests: 8,
+    minGuests: 6, maxGuests: 10, defaultGuests: 6,
     pricing: { type: 'ask' },
     price: null, rateType: 'on WhatsApp',
     badge: 'Combination stay',
@@ -249,7 +249,7 @@ const RAW_ROOMS = [
     bhk: 'Top floor + group section · Main Villa',
     bed: 'Villa top + 3-bedroom group section',
     capacity: '9 – 12 guests',
-    minGuests: 9, maxGuests: 12, defaultGuests: 9,
+    minGuests: 8, maxGuests: 12, defaultGuests: 8,
     pricing: { type: 'ask' },
     price: null, rateType: 'on WhatsApp',
     badge: 'Combination stay',
@@ -345,22 +345,27 @@ export const findStay = (id) =>
 export const formatNpr = (value) => `NPR ${Math.round(value).toLocaleString('en-US')}`
 
 // ── Which stays to suggest for each group size (from the owner's notes) ──
-export function recommendedFor(guests) {
-  let ids
-  if (guests <= 3) ids = ['mountain-view-room', 'city-view-room', 'suite']
-  else if (guests === 4) ids = ['pyramid-dome-house', 'mountain-view-room', 'city-view-room', 'suite', 'group-section', 'villa-top-floor']
-  else if (guests === 5) ids = ['pyramid-dome-house', 'group-section', 'villa-top-floor']
-  else if (guests === 6) ids = ['pyramid-dome-house', 'group-section', 'villa-top-floor', 'villa-top-plus-suite']
-  else if (guests === 7) ids = ['pyramid-dome-house', 'group-section', 'villa-top-plus-suite']
-  else if (guests === 8) ids = ['villa-top-plus-suite', 'ground-floor']
-  else if (guests <= 10) ids = ['villa-top-plus-suite', 'ground-floor', 'villa-top-plus-group-section']
-  else if (guests === 11) ids = ['ground-floor', 'villa-top-plus-group-section']
-  else if (guests === 12) ids = ['villa-top-plus-group-section', 'ground-floor', 'whole-villa']
-  else if (guests <= 14) ids = ['whole-villa']
-  else ids = ['whole-villa', 'whole-villa-plus-pyramid']
-  return ids.map(findStay).filter((room) => guests <= room.maxGuests)
-}
+export const GROUP_RULES = [
+  { min: 1, max: 2, ids: ['mountain-view-room', 'city-view-room', 'suite'], hint: 'A couple: choose the Mountain View, City View or the Suite. Minimum 2 guests per booking.' },
+  { min: 3, max: 3, ids: ['mountain-view-room', 'city-view-room', 'suite'], hint: 'Group of 3: Mountain View, City View or the Suite, with one extra guest at NPR 1,500.' },
+  { min: 4, max: 4, ids: ['pyramid-dome-house', 'mountain-view-room', 'city-view-room', 'suite', 'group-section'], hint: 'Two couples or a group of 4: MV + CV (popular), a single room, the suite or the group section.' },
+  { min: 5, max: 5, ids: ['pyramid-dome-house', 'group-section', 'villa-top-floor'], hint: 'Group of 5: MV + CV (popular), the group section or the entire 2BHK top floor.' },
+  { min: 6, max: 6, ids: ['pyramid-dome-house', 'group-section', 'villa-top-floor', 'villa-top-plus-suite'], hint: 'Group of 6: as for 5, or Villa Top + Suite.' },
+  { min: 7, max: 7, ids: ['pyramid-dome-house', 'group-section', 'villa-top-plus-suite'], hint: 'Group of 7: MV + CV, the group section or Villa Top + Suite.' },
+  { min: 8, max: 8, ids: ['villa-top-plus-suite', 'ground-floor', 'villa-top-plus-group-section'], hint: 'Group of 8: Villa Top + Suite, the entire ground floor (suite + private group section) or the 2BHK + private 4-bedroom group section.' },
+  { min: 9, max: 10, ids: ['villa-top-plus-suite', 'ground-floor'], hint: 'Groups of 9-10: Villa Top + Suite with an extra floor bed/mattress, or the entire ground floor with an extra bed.' },
+  { min: 11, max: 11, ids: ['ground-floor', 'villa-top-plus-group-section'], hint: 'Group of 11: the entire ground floor, or Villa Top (2 beds + 1 hall bed) + private group section.' },
+  { min: 12, max: 12, ids: ['villa-top-plus-group-section', 'ground-floor', 'whole-villa'], hint: 'Group of 12: Villa Top + private group section, the entire ground floor or the whole villa.' },
+  { min: 13, max: 15, ids: ['whole-villa'], hint: 'Groups of 13-15: the whole villa (7BHK, one mini single bedroom per person).' },
+  { min: 16, max: 99, ids: ['whole-villa', 'whole-villa-plus-pyramid'], hint: 'Groups of 15+: the whole villa with extra floor mattresses, or the whole villa + Mountain View + City View rooms.' },
+]
 
+const ruleFor = (guests) => GROUP_RULES.find((r) => guests >= r.min && guests <= r.max)
+
+export function recommendedFor(guests) {
+  const ids = ruleFor(guests)?.ids ?? []
+  return ids.map(findStay).filter((room) => room && guests <= room.maxGuests && guests >= room.minGuests)
+}
 // Groups of 8+ are booked directly on WhatsApp
 export const WHATSAPP_FROM = 8
 
@@ -383,7 +388,16 @@ export function priceFor(room, guests, plan = 'BB', mapAdd = MAP_ADD) {
   if (rule.type === 'tiers') {
     const tier = rule.tiers.find((item) => g <= item.upTo)
     if (!tier) return { kind: 'ask', guests: g }
-    return { kind: 'range', min: tier.min + map, max: tier.max + map, guests: g }
+    const min = tier.min + map
+    const max = tier.max + map
+    return {
+      kind: 'range',
+      min,
+      max,
+      perPersonMin: Math.round(min / g),
+      perPersonMax: Math.round(max / g),
+      guests: g,
+    }
   }
   const base = rule.type === 'perPerson' ? rule.rate * g : rule.base + Math.max(0, g - rule.included) * rule.extra
   const total = base + map
@@ -395,19 +409,27 @@ export function describePrice(room, guests, plan = 'BB', mapAdd = MAP_ADD) {
   const result = priceFor(room, guests, plan, mapAdd)
   const label = guests == null ? 'From' : 'Total'
   const planTag = plan === 'MAP' ? ' · MAP' : ''
-  if (result.kind === 'ask') return { label: '', main: 'Price on WhatsApp', note: 'Confirmed directly with the villa team', perPerson: null }
+  if (result.kind === 'ask') return { label: '', main: 'Price on WhatsApp', note: 'Confirmed directly with the villa team', perPerson: null, perHeadAmount: null }
   if (result.kind === 'range') {
-    return { label, main: `${formatNpr(result.min)} – ${result.max.toLocaleString('en-US')}`, note: `per night · ${result.guests} guests${planTag}`, perPerson: null }
+    const ppRange = `${formatNpr(result.perPersonMin)} – ${result.perPersonMax.toLocaleString('en-US')} per head`
+    return {
+      label,
+      main: `${formatNpr(result.min)} – ${result.max.toLocaleString('en-US')}`,
+      note: `per night · ${result.guests} guests${planTag}`,
+      perPerson: ppRange,
+      perHeadAmount: `${formatNpr(result.perPersonMin)}–${result.perPersonMax.toLocaleString('en-US')}`,
+    }
   }
   if (room.pricing.type === 'perPerson' && guests == null) {
     const pp = room.pricing.rate + (plan === 'MAP' ? mapAdd : 0)
-    return { label, main: formatNpr(pp), note: `per person · from ${room.minGuests} guests${planTag}`, perPerson: null }
+    return { label, main: formatNpr(pp), note: `per person · from ${room.minGuests} guests${planTag}`, perPerson: `${formatNpr(pp)} per head`, perHeadAmount: formatNpr(pp) }
   }
   return {
     label,
     main: formatNpr(result.total),
     note: `per night · ${result.guests} guests${planTag}`,
-    perPerson: guests == null ? null : `${formatNpr(result.perPerson)} per person`,
+    perPerson: `${formatNpr(result.perPerson)} per head`,
+    perHeadAmount: formatNpr(result.perPerson),
   }
 }
 
@@ -432,14 +454,11 @@ export const stayMessage = (room, { guests, plan, checkIn, checkOut } = {}) => {
 
 // Short note under the guest filter, taken from the owner's group-size notes
 export function groupHint(guests) {
-  if (guests == null) return 'Choose how many are coming and we show only the stays that fit, best match first.'
-  if (guests <= 2) return 'A couple: choose the Mountain View, City View or the Suite.'
-  if (guests === 3) return 'Group of 3: Mountain View, City View or the Suite, with one extra guest at NPR 1,500.'
-  if (guests === 4) return 'Two couples or a group of 4: the whole dome house, any single room, the group section or the villa top.'
-  if (guests <= 7) return `Group of ${guests}: the dome house, the group section, the villa top${guests >= 6 ? ' or villa top + suite' : ''}.`
-  return `Groups of ${WHATSAPP_FROM}+ are booked directly on WhatsApp, and the team confirms the price.`
+  if (guests == null) return 'Choose how many are coming and we show only the stays that fit, best match first. Minimum 2 guests per booking.'
+  const rule = ruleFor(guests)
+  const base = rule?.hint ?? ''
+  return guests >= WHATSAPP_FROM ? `${base} Booked directly on WhatsApp, and the team confirms the price.` : base
 }
-
 /** Lowest and highest nightly cost for a stay, or null when the price is only given on WhatsApp. */
 export function costSpan(room, guests, plan, mapAdd = MAP_ADD) {
   const result = priceFor(room, guests, plan, mapAdd)

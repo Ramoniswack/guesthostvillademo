@@ -1,5 +1,6 @@
 'use client'
 
+import { lucideByName } from '../lib/lucideByName'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { AnimatePresence, motion } from 'framer-motion'
@@ -26,21 +27,36 @@ import { fetchWishlistFromBackend, isStayWishlisted, toggleStayWishlist, WISHLIS
 
 const cellText = (result) => {
   if (result.kind === 'ask') return 'On WhatsApp'
-  if (result.kind === 'range') return `${formatNpr(result.min)} – ${result.max.toLocaleString('en-US')}`
-  return formatNpr(result.total)
+  if (result.kind === 'range') {
+    const pp = result.perPersonMin ? ` (${formatNpr(result.perPersonMin)}–${result.perPersonMax.toLocaleString('en-US')} / head)` : ''
+    return `${formatNpr(result.min)} – ${result.max.toLocaleString('en-US')}${pp}`
+  }
+  const pp = result.perPerson ? ` (${formatNpr(result.perPerson)} / head)` : ''
+  return `${formatNpr(result.total)}${pp}`
 }
 
-// Picks a lucide icon that matches a feature line
-function featureIcon(text) {
-  const t = text.toLowerCase()
-  if (t.includes('wi-fi') || t.includes('wifi')) return Wifi
-  if (t.includes('bathroom') || t.includes('hot water')) return Bath
-  if (t.includes('breakfast')) return Coffee
-  if (t.includes('restro') || t.includes('bar')) return Wine
-  if (t.includes('view')) return Mountain
-  if (t.includes('sleeps') || t.includes('guest') || t.includes('group')) return Users
-  if (t.includes('bedroom') || t.includes('bed')) return BedDouble
-  return Sparkles
+// Picks a lucide icon that matches a feature line (supports optional "IconName | Text" from the Admin Panel)
+function parseFeatureLine(rawText) {
+  const str = String(rawText ?? '')
+  if (str.includes('|')) {
+    const [maybeIcon, ...rest] = str.split('|')
+    const iconName = maybeIcon.trim()
+    const cleanText = rest.join('|').trim()
+    const CustomIcon = lucideByName(iconName, null)
+    if (CustomIcon && cleanText) {
+      return { Icon: CustomIcon, text: cleanText }
+    }
+  }
+  const t = str.toLowerCase()
+  let Icon = Sparkles
+  if (t.includes('wi-fi') || t.includes('wifi')) Icon = Wifi
+  else if (t.includes('bathroom') || t.includes('hot water')) Icon = Bath
+  else if (t.includes('breakfast')) Icon = Coffee
+  else if (t.includes('restro') || t.includes('bar')) Icon = Wine
+  else if (t.includes('view')) Icon = Mountain
+  else if (t.includes('sleeps') || t.includes('guest') || t.includes('group')) Icon = Users
+  else if (t.includes('bedroom') || t.includes('bed')) Icon = BedDouble
+  return { Icon, text: str }
 }
 
 /** Collapsible FAQ list matching the rounded bordered card UI. */
@@ -315,7 +331,7 @@ export default function RoomDetailPage({ room: initialRoom }) {
     location_note: currentSite.locationNote, road_name: currentSite.address.split(',')[0],
   }
   const facts = room.customFacts?.length
-    ? room.customFacts.map((f) => ({ icon: iconMap[f.icon] ?? Sparkles, title: f.title, text: f.text }))
+    ? room.customFacts.map((f) => ({ icon: lucideByName(f.icon, Sparkles), title: f.title, text: f.text }))
     : [
       { icon: Users, title: 'Capacity', text: room.capacity },
       { icon: BedDouble, title: 'Bed', text: room.bed },
@@ -333,7 +349,7 @@ export default function RoomDetailPage({ room: initialRoom }) {
     { icon: 'DoorOpen', title: 'Check out', body: 'Check-out is by 10 AM. Need a later departure? Ask on WhatsApp and the team will help where they can.' },
   ]
   const stepSource = room.itinerarySteps?.length ? room.itinerarySteps : (cfg.itinerarySteps?.length ? cfg.itinerarySteps : defaultSteps)
-  const steps = stepSource.map((s) => ({ icon: iconMap[s.icon] ?? Sparkles, title: fill(s.title, vars), body: fill(s.body, vars) }))
+  const steps = stepSource.map((s) => ({ icon: lucideByName(s.icon, Sparkles), title: fill(s.title, vars), body: fill(s.body, vars) }))
 
   const included = room.includedItems?.length
     ? room.includedItems
@@ -397,13 +413,18 @@ export default function RoomDetailPage({ room: initialRoom }) {
           </div>
           <div className="flex items-baseline justify-between gap-3 rounded-2xl border border-forest/15 bg-white px-4 py-3 text-left sm:block sm:px-5 sm:py-3.5 sm:text-right">
             <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-forest/55">
-              {fromPrice.label || 'Rate'}
+              {barPrice.label || 'Rate'}
             </p>
             <p className="font-display text-xl font-semibold tabular-nums text-forest sm:mt-1 sm:text-2xl">
-              {room.whatsappOnly || fromPrice.main === 'Price on WhatsApp'
+              {room.whatsappOnly || barPrice.main === 'Price on WhatsApp'
                 ? 'Ask for price'
-                : `${fromPrice.main} / night`}
+                : `${barPrice.main} / night`}
             </p>
+            {barPrice.perPerson && !room.whatsappOnly && (
+              <p className="mt-0.5 text-xs font-semibold text-sun-text">
+                {barPrice.perPerson} · {guests} {guests === 1 ? 'guest' : 'guests'}
+              </p>
+            )}
           </div>
         </div>
       </header>
@@ -734,8 +755,8 @@ export default function RoomDetailPage({ room: initialRoom }) {
             <SectionTitle id="highlights">{cfg.highlightsTitle || 'Highlights'}</SectionTitle>
             <ul className="mt-5 grid gap-x-8 gap-y-3 sm:grid-cols-2">
               {room.features.map((feature) => {
-                const Ico = featureIcon(feature)
-                return <li key={feature} className="flex items-start gap-3 text-[0.95rem] leading-snug text-forest/80"><Ico className="mt-0.5 h-5 w-5 shrink-0 text-sun-text" aria-hidden="true" />{feature}</li>
+                const { Icon: Ico, text } = parseFeatureLine(feature)
+                return <li key={feature} className="flex items-start gap-3 text-[0.95rem] leading-snug text-forest/80"><Ico className="mt-0.5 h-5 w-5 shrink-0 text-sun-text" aria-hidden="true" />{text}</li>
               })}
             </ul>
           </section>
@@ -879,11 +900,11 @@ export default function RoomDetailPage({ room: initialRoom }) {
             {quote ? (
               <>
                 <p className="truncate text-xs text-forest/60">{fmtDate(checkIn, { day: 'numeric', month: 'short' })} – {fmtDate(checkOut, { day: 'numeric', month: 'short' })}</p>
-                <p className="truncate font-display text-base font-semibold leading-tight text-forest sm:text-lg">{quote.kind === 'range' ? `NPR ${quote.min.toLocaleString('en-US')}+` : `NPR ${quote.total.toLocaleString('en-US')}`} <span className="font-body text-xs font-normal text-forest/60">· {nights}n</span></p>
+                <p className="truncate font-display text-base font-semibold leading-tight text-forest sm:text-lg">{quote.kind === 'range' ? `NPR ${quote.min.toLocaleString('en-US')}+` : `NPR ${quote.total.toLocaleString('en-US')}`} <span className="font-body text-xs font-normal text-forest/60">· {nights}n{quote.perHead ? ` (${formatNpr(quote.perHead)} / head)` : ''}</span></p>
               </>
             ) : (
               <>
-                {barPrice.label && <p className="text-xs text-forest/60">{barPrice.label}</p>}
+                {barPrice.label && <p className="text-xs text-forest/60">{barPrice.label}{barPrice.perPerson ? ` · ${barPrice.perPerson}` : ''}</p>}
                 <p className="truncate font-display text-base font-semibold leading-tight text-forest sm:text-lg">{barPrice.main}</p>
               </>
             )}

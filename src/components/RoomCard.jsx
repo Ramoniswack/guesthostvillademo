@@ -2,7 +2,8 @@
 
 import Link from 'next/link'
 import { ArrowRight, Bath, BedDouble, Coffee, Mountain, Users, Wifi } from 'lucide-react'
-import { backendMediaUrl } from '../lib/backend.jsx'
+import { backendMediaUrl, useBackendData } from '../lib/backend.jsx'
+import { lucideByName } from '../lib/lucideByName'
 
 /**
  * Full-bleed rounded portrait photo card with a soft bottom gradient,
@@ -14,21 +15,33 @@ export default function RoomCard({
   featured = false,
   showIcons = false,
   plan = 'BB',
+  badgeText,
   className = '',
 }) {
+  const backend = useBackendData()
+  const customCardIcons = backend?.stays?.roomDetailSettings?.cardIcons
   const slug = room.slug || room.id
   const targetHref = href || `/rooms/${slug}`
   const sizeClass = featured
     ? 'h-[21rem] sm:h-[26rem] lg:h-[31rem]'
     : 'h-[19.5rem] sm:h-[24rem] lg:h-[24.5rem]'
 
+  const amenityIcons = customCardIcons?.length
+    ? customCardIcons.map((it) => ({
+        icon: lucideByName(it.icon, Wifi),
+        label: plan === 'MAP' && /breakfast/i.test(it.label) ? 'Meals included' : it.label,
+      }))
+    : [
+        { icon: Wifi, label: 'Free Wi-Fi' },
+        { icon: Bath, label: 'Hot water' },
+        { icon: Coffee, label: plan === 'MAP' ? 'Meals included' : 'Breakfast included' },
+      ]
+
   const icons = showIcons
     ? [
         room.capacity ? { icon: Users, label: room.capacity, mobileShowText: true } : null,
         room.bed ? { icon: BedDouble, label: room.bed, mobileShowText: true } : null,
-        { icon: Wifi, label: 'Free Wi-Fi' },
-        { icon: Bath, label: 'Hot water' },
-        { icon: Coffee, label: plan === 'MAP' ? 'Meals included' : 'Breakfast included' },
+        ...amenityIcons,
         room.views?.length
           ? {
               icon: Mountain,
@@ -58,10 +71,17 @@ export default function RoomCard({
           />
 
           {/* Top-left text */}
-          <div className="absolute inset-x-0 top-0 p-5 sm:p-7">
-            <h3 className="font-display text-xl font-bold leading-snug tracking-[-0.02em] text-white drop-shadow-xs sm:text-2xl">
-              {room.name || room.title}
-            </h3>
+          <div className="absolute inset-x-0 top-0 flex items-start justify-between gap-2 p-5 sm:p-7">
+            <div>
+              {badgeText && (
+                <span className="mb-2 inline-flex items-center rounded-full bg-sun px-3 py-1 text-[0.65rem] font-bold uppercase tracking-[0.12em] text-white shadow-sm">
+                  {badgeText}
+                </span>
+              )}
+              <h3 className="font-display text-xl font-bold leading-snug tracking-[-0.02em] text-white drop-shadow-xs sm:text-2xl">
+                {room.name || room.title}
+              </h3>
+            </div>
           </div>
 
           {/* Bottom-right icons: readable on touch devices, expanding on desktop hover */}

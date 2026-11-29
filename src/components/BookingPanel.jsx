@@ -83,13 +83,17 @@ export default function BookingPanel({
     <div ref={panelRef} id="book" className="scroll-mt-28">
       {/* Top price */}
       <div className="border-b border-forest/10 pb-4">
-        <div className="flex flex-wrap items-baseline gap-2">
-          <span className="font-display text-3xl font-bold leading-none tracking-tight text-forest">{price.main}</span>
-          <span className="text-sm text-forest/65">{ask ? 'on WhatsApp' : 'per night'}</span>
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <div className="flex flex-wrap items-baseline gap-2">
+            <span className="font-display text-3xl font-bold leading-none tracking-tight text-forest">
+              {price.perHeadAmount || price.main}
+            </span>
+            <span className="text-sm text-forest/65">{ask ? 'on WhatsApp' : 'per person'}</span>
+          </div>
         </div>
-        {price.label && (
+        {price.note && (
           <p className="mt-1.5 text-xs text-forest/55">
-            {price.label} · {price.note}
+            {price.note}
           </p>
         )}
       </div>
@@ -135,8 +139,7 @@ export default function BookingPanel({
                   })}
                 </div>
                 <p className="text-xs leading-relaxed text-forest/60">
-                  Fits {room.minGuests === room.maxGuests ? room.maxGuests : `${room.minGuests}–${room.maxGuests}`} guests.{' '}
-                  {price.perPerson ? `(${price.perPerson})` : price.note}
+                  Fits {room.minGuests === room.maxGuests ? room.maxGuests : `${room.minGuests}–${room.maxGuests}`} guests.
                 </p>
               </div>
             </motion.div>
@@ -151,7 +154,6 @@ export default function BookingPanel({
             <p className="text-sm font-bold text-forest">Guests</p>
             <p className="mt-0.5 truncate text-xs text-forest/55">
               {room.minGuests === room.maxGuests ? `${room.maxGuests} pax` : `${room.minGuests}–${room.maxGuests} pax`}
-              {price.perPerson ? ` · ${price.perPerson}` : ''}
             </p>
           </div>
           <Stepper value={guests} min={room.minGuests} max={room.maxGuests} onChange={setGuests} label="guest" />
@@ -190,17 +192,19 @@ export default function BookingPanel({
         )}
       </AnimatePresence>
 
-      {/* Total row */}
-      {!ask && (
-        <div className="mt-4 flex items-baseline justify-between gap-4">
-          <span className="text-sm font-medium text-forest/65">Total</span>
-          <div className="text-right">
-            <p className="font-display text-xl font-bold leading-none text-forest">
-              {quote ? (quote.kind === 'range' ? range(quote.min, quote.max) : formatNpr(quote.total)) : price.main}
-            </p>
-            <p className="mt-1 text-xs text-forest/55">
-              {quote ? `${guests} × ${nightsText(nights)} · ${plan}` : `${guests} ${guests === 1 ? 'guest' : 'guests'} · per night`}
-            </p>
+      {/* Total row - only show when dates are selected */}
+      {!ask && hasDates && quote && (
+        <div className="mt-4 rounded-xl border border-forest/15 bg-cream/30 p-4">
+          <div className="flex items-baseline justify-between gap-4">
+            <span className="text-sm font-semibold text-forest">Total</span>
+            <div className="text-right">
+              <p className="font-display text-2xl font-bold leading-none text-forest">
+                {quote.kind === 'range' ? range(quote.min, quote.max) : formatNpr(quote.total)}
+              </p>
+              <p className="mt-1.5 text-xs text-forest/65">
+                {nightsText(nights)} · {guests} {guests === 1 ? 'guest' : 'guests'}
+              </p>
+            </div>
           </div>
         </div>
       )}

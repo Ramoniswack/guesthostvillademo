@@ -75,9 +75,9 @@ export default function Faq() {
   return (
     <section id="faq" className="section-pb">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }} />
-      <div className="wrap grid gap-8 lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-16">
+      <div className="wrap grid min-w-0 gap-8 lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-16">
         {/* Search + topics */}
-        <div className="lg:sticky lg:top-28 lg:self-start">
+        <div className="min-w-0 lg:sticky lg:top-28 lg:self-start">
           <label className="relative block">
             <span className="sr-only">Search questions</span>
             <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-forest/50" aria-hidden="true" />

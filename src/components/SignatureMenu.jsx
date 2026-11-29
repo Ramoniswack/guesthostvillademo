@@ -28,9 +28,9 @@ function Mark({ veg }) {
 function ItemRow({ item }) {
   return (
     <li className="py-1">
-      <div className="flex items-baseline gap-2">
+      <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
         <Mark veg={item.veg} />
-        <span className="text-[0.88rem] font-semibold leading-snug text-ink">
+        <span className="min-w-0 flex-[1_1_auto] break-words text-[0.88rem] font-semibold leading-snug text-ink">
           {item.name}
         </span>
         {item.pick && (
@@ -39,10 +39,10 @@ function ItemRow({ item }) {
           </span>
         )}
         <span
-          className="mb-1 min-w-[0.75rem] flex-1 border-b border-dotted border-ink/20"
+          className="mb-1 hidden min-w-[0.75rem] flex-1 border-b border-dotted border-ink/20 sm:block"
           aria-hidden="true"
         />
-        <span className="shrink-0 text-xs font-bold tabular-nums text-ink/70 sm:text-[0.82rem]">
+        <span className="ml-auto max-w-full shrink-0 whitespace-normal text-right text-xs font-bold tabular-nums text-ink/70 sm:text-[0.82rem]">
           NPR {item.price}
         </span>
       </div>

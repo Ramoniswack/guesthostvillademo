@@ -7,7 +7,8 @@ import {
   ArrowRight, Bath, BedDouble, Check, CheckCheck, Coffee, ListChecks, MapPin, MessageCircle, Minus, Phone, Plus, ShieldCheck, Utensils, Wifi,
 } from 'lucide-react'
 import { useKitchenStatus } from '../lib/kitchen.js'
-import { backendMediaUrl } from '../lib/backend.jsx'
+import { useBackendData, backendMediaUrl } from '../lib/backend.jsx'
+import { lucideByName } from '../lib/lucideByName'
 
 const ease = [0.22, 1, 0.36, 1]
 
@@ -91,6 +92,8 @@ function CancelSteps() {
 }
 
 export function IncludesExplorer() {
+  const backend = useBackendData()
+  const backendIncludes = backend?.packages?.includedEverywhere
   const by = Object.fromEntries(includes.map((i) => [i.id, i]))
   const fade = (delay = 0) => ({
     initial: { opacity: 0, y: 24 },
@@ -100,7 +103,7 @@ export function IncludesExplorer() {
   })
   const hero = by.private
   const cancel = by.cancel
-  const HeroIcon = hero.icon
+  const HeroIcon = backendIncludes?.[0]?.icon ? lucideByName(backendIncludes[0].icon, hero.icon) : hero.icon
   const CancelIcon = cancel.icon
 
   return (
@@ -129,11 +132,13 @@ export function IncludesExplorer() {
           {/* Four quiet tiles */}
           {['breakfast', 'water', 'wifi', 'restro'].map((id, i) => {
             const it = by[id]
-            const Ico = it.icon
+            const customItem = backendIncludes?.[i + 1]
+            const Ico = customItem?.icon ? lucideByName(customItem.icon, it.icon) : it.icon
+            const tileTitle = customItem?.label || it.title
             return (
               <motion.div key={id} {...fade(0.08 * (i + 1))} className="flex flex-col rounded-3xl bg-forest/[0.045] p-5 sm:p-6 lg:p-7 transition-colors hover:bg-forest/[0.075]">
                 <Ico className="h-7 w-7 text-forest md:h-8 md:w-8" strokeWidth={1.5} aria-hidden="true" />
-                <h3 className="mt-4 text-base font-semibold leading-snug text-forest sm:text-lg">{it.title}</h3>
+                <h3 className="mt-4 text-base font-semibold leading-snug text-forest sm:text-lg">{tileTitle}</h3>
                 <p className="mt-2 text-[0.9375rem] leading-relaxed text-forest/70">{it.text}</p>
                 {it.live === 'kitchen' && <div className="mt-5"><KitchenPill light /></div>}
               </motion.div>
@@ -261,7 +266,7 @@ export function BookingFlow({ whatsapp, tel }) {
                         <div className="flex items-center justify-between gap-3">
                           <p className="t-small font-medium text-forest/70">How many guests?</p>
                           <div className="inline-flex items-center rounded-full bg-white">
-                            <button type="button" aria-label="Fewer guests" onClick={() => setGuests((g) => Math.max(1, g - 1))} className="grid h-11 w-11 place-items-center rounded-full text-forest-dark hover:bg-forest/5"><Minus className="h-5 w-5" aria-hidden="true" /></button>
+                            <button type="button" aria-label="Fewer guests" onClick={() => setGuests((g) => Math.max(2, g - 1))} className="grid h-11 w-11 place-items-center rounded-full text-forest-dark hover:bg-forest/5"><Minus className="h-5 w-5" aria-hidden="true" /></button>
                             <span className="min-w-9 text-center text-lg font-semibold tabular-nums" aria-live="polite">{guests}</span>
                             <button type="button" aria-label="More guests" onClick={() => setGuests((g) => Math.min(30, g + 1))} className="grid h-11 w-11 place-items-center rounded-full text-forest-dark hover:bg-forest/5"><Plus className="h-5 w-5" aria-hidden="true" /></button>
                           </div>
@@ -350,6 +355,8 @@ function CountTo({ value }) {
 }
 
 export function PackagePicker({ packages, whatsapp, terms = [] }) {
+  const backend = useBackendData()
+  const allRooms = backend?.stays?.rooms
   const [id, setId] = useState(packages[0]?.id)
   const [guestsById, setGuestsById] = useState({})
   const [shot, setShot] = useState(0)
@@ -406,7 +413,7 @@ export function PackagePicker({ packages, whatsapp, terms = [] }) {
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.3, ease }}
-          className="mt-8 grid gap-x-10 gap-y-8 md:mt-10 lg:gap-x-12 lg:grid-cols-[1.05fr_1fr] lg:items-start"
+          className="mt-8 grid gap-x-10 gap-y-8 md:mt-10 lg:gap-x-12 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:items-start"
         >
           {/* Photos (left, top) */}
           <div className="lg:col-start-1 lg:row-start-1">
@@ -427,7 +434,7 @@ export function PackagePicker({ packages, whatsapp, terms = [] }) {
             {gallery.length > 1 && (
               <ul className="mt-4 flex gap-3">
                 {gallery.map((src, i) => (
-                  <li key={src} className="flex-1">
+                  <li key={`${src}-${i}`} className="flex-1">
                     <button
                       type="button"
                       onClick={() => setShot(i)}
@@ -444,22 +451,46 @@ export function PackagePicker({ packages, whatsapp, terms = [] }) {
           </div>
 
           {/* Details (right, spans both rows on desktop; second on phones so the price and button come early) */}
-          <div className="lg:col-start-2 lg:row-span-2 lg:row-start-1">
+          <div className="min-w-0 lg:col-start-2 lg:row-span-2 lg:row-start-1">
             <p className="text-base font-semibold text-sun-text">{pkg.badge}</p>
             <h3 className="type-sub mt-1 font-display font-semibold text-forest">{pkg.title}</h3>
             <p className="mt-4 text-base leading-relaxed text-forest/75">{pkg.intro}</p>
 
-            <dl className="mt-5 grid grid-cols-[4.5rem_1fr] gap-x-4 gap-y-2.5 border-y border-forest/10 py-4 md:mt-6 md:py-5 text-[0.9375rem] leading-snug">
-              {pkg.spaceLabel && (<><dt className="font-semibold text-forest">Space</dt><dd className="text-forest/75">{pkg.spaceLabel}</dd></>)}
-              {pkg.mealsLabel && (<><dt className="font-semibold text-forest">Meals</dt><dd className="text-forest/75">{pkg.mealsLabel}</dd></>)}
-              {pkg.guestsRange && (<><dt className="font-semibold text-forest">Guests</dt><dd className="text-forest/75">{pkg.guestsRange}</dd></>)}
+            <dl className="mt-5 grid grid-cols-[4.25rem_minmax(0,1fr)] gap-x-3 gap-y-3 border-y border-forest/10 py-4 text-[0.9375rem] leading-snug sm:grid-cols-[5rem_minmax(0,1fr)] sm:gap-x-5 sm:gap-y-2.5 md:mt-6 md:py-5">
+              {pkg.spaceLabel && (<><dt className="font-semibold text-forest">Space</dt><dd className="min-w-0 break-words text-forest/75">{pkg.spaceLabel}</dd></>)}
+              {pkg.mealsLabel && (<><dt className="font-semibold text-forest">Meals</dt><dd className="min-w-0 break-words text-forest/75">{pkg.mealsLabel}</dd></>)}
+              {pkg.guestsRange && (<><dt className="font-semibold text-forest">Guests</dt><dd className="min-w-0 break-words text-forest/75">{pkg.guestsRange}</dd></>)}
             </dl>
 
+            {(pkg.roomSlugs?.length > 0) && (
+              <div className="mt-5 sm:mt-6">
+                <p className="text-xs font-bold uppercase tracking-[0.12em] text-forest/55">
+                  Included rooms &amp; combinations
+                </p>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {pkg.roomSlugs.map((rSlug) => {
+                    const matched = allRooms?.find((r) => r.id === rSlug || r.slug === rSlug)
+                    const label = matched?.name || rSlug.replace(/-/g, ' ')
+                    return (
+                      <Link
+                        key={rSlug}
+                        href={`/rooms/${rSlug}`}
+                        className="inline-flex min-h-9 max-w-full items-center gap-1.5 rounded-full border border-forest/15 bg-white px-3 py-1.5 text-left text-xs font-semibold leading-snug text-forest transition hover:border-sun hover:bg-sun/15"
+                      >
+                        <BedDouble className="h-3.5 w-3.5 shrink-0 text-sun-text" aria-hidden="true" />
+                        <span className="min-w-0 break-words">{label}</span>
+                      </Link>
+                    )
+                  })}
+                </div>
+              </div>
+            )}
+
             {/* Guest counter and live estimate */}
-            <div className="mt-5 rounded-2xl bg-forest/[0.05] p-4 sm:p-6 md:mt-6">
-              <div className="flex items-center justify-between gap-4">
+            <div className="mt-6 rounded-2xl bg-forest/[0.05] p-4 sm:p-6 md:mt-7">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
                 <p className="text-base font-semibold text-forest">How many guests?</p>
-                <div className="inline-flex items-center rounded-full bg-white">
+                <div className="inline-flex w-fit items-center rounded-full bg-white">
                   <button type="button" aria-label="Fewer guests" onClick={() => setGuests(guests - 1)} disabled={guests <= min} className="grid h-12 w-12 place-items-center rounded-full hover:bg-forest/5 disabled:opacity-30">
                     <Minus className="h-5 w-5" aria-hidden="true" />
                   </button>

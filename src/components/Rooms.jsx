@@ -3,13 +3,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { AnimatePresence, motion } from 'framer-motion'
-import { ArrowRight, ArrowUpDown, Bath, BedDouble, ChevronDown, Coffee, Minus, Mountain, Plus, RotateCcw, Search, SlidersHorizontal, Users, Wifi, X } from 'lucide-react'
+import { ArrowRight, ArrowUpDown, Bath, BedDouble, ChevronDown, Coffee, Minus, Mountain, Plus, RotateCcw, Search, SlidersHorizontal, Sparkles, Users, Wifi, X } from 'lucide-react'
 import RangeSlider from './RangeSlider.jsx'
 import RoomCard from './RoomCard.jsx'
 import { Button, CustomSelect, Reveal } from './ui.jsx'
 import {
   rooms, buildings, plans, MAX_GUESTS, MAP_ADD,
-  recommendedFor, describePrice, costSpan, buildingLabel,
+  recommendedFor, groupHint, describePrice, costSpan, buildingLabel,
 } from '../data/rooms.js'
 import { waLink } from '../data/site.js'
 import { nightsBetween, stayQuery, stayQuote, todayISO } from '../lib/booking.js'
@@ -133,12 +133,13 @@ function BookingBar({ availableBuildings, maxGuests, building, setBuilding, chec
 
   const buildingName = building === 'all' ? 'Any space' : (availableBuildings.find((b) => b.id === building)?.name ?? 'Any space')
   const dateText = checkIn && checkOut ? `${checkIn.slice(5)} → ${checkOut.slice(5)}` : checkIn ? checkIn.slice(5) : 'Add dates'
-  const guestText = guests == null ? 'Any guests' : `${guests} ${guests === 1 ? 'guest' : 'guests'}`
+  const guestCountLabel = guests >= maxGuests ? `${maxGuests}+` : `${guests}`
+  const guestText = guests == null ? 'Any guests' : `${guestCountLabel} ${guests === 1 ? 'guest' : 'guests'}`
 
   return (
     <div ref={bookingBarRef} className={`sticky top-0 z-30 border-b border-forest/10 bg-white/95 backdrop-blur-md transition-all duration-300 ${isCompact ? 'shadow-md shadow-forest/5' : ''}`}>
       {/* Mobile compact search pill */}
-      <div className="px-4 py-2 sm:px-8 md:hidden">
+      <div className="px-4 py-2 sm:px-8 lg:hidden">
         <button
           type="button"
           onClick={() => setMobileOpen((o) => !o)}
@@ -195,9 +196,9 @@ function BookingBar({ availableBuildings, maxGuests, building, setBuilding, chec
                 <div className="flex items-center justify-between bg-white px-4 py-3">
                   <span className="text-[0.62rem] font-bold uppercase tracking-[0.14em] text-forest/55">Guests</span>
                   <div className="flex items-center gap-3 font-semibold text-forest">
-                    <button type="button" aria-label="Remove guest" onClick={() => setGuests((c) => (c == null || c <= 1 ? null : c - 1))} className="grid h-8 w-8 place-items-center rounded-full border border-forest/20">−</button>
-                    <span className="min-w-8 text-center text-sm">{guests ?? 'Any'}</span>
-                    <button type="button" aria-label="Add guest" onClick={() => setGuests((c) => Math.min(maxGuests, (c ?? 0) + 1))} className="grid h-8 w-8 place-items-center rounded-full border border-forest/20">+</button>
+                    <button type="button" aria-label="Remove guest" onClick={() => setGuests((c) => (c == null || c <= 2 ? null : c - 1))} className="grid h-8 w-8 place-items-center rounded-full border border-forest/20">−</button>
+                    <span className="min-w-8 text-center text-sm">{guests == null ? 'Any' : guestCountLabel}</span>
+                    <button type="button" aria-label="Add guest" onClick={() => setGuests((c) => (c == null ? 2 : Math.min(maxGuests, c + 1)))} className="grid h-8 w-8 place-items-center rounded-full border border-forest/20">+</button>
                   </div>
                 </div>
                 <div className="rounded-b-2xl bg-white p-2.5">
@@ -210,7 +211,7 @@ function BookingBar({ availableBuildings, maxGuests, building, setBuilding, chec
       </div>
 
       {/* Desktop horizontal bar */}
-      <form onSubmit={submit} className={`relative mx-auto hidden ${isCompact ? 'max-w-[1120px]' : 'max-w-[1440px]'} px-5 transition-all duration-300 sm:px-8 lg:px-12 md:grid md:grid-cols-[1.25fr_1fr_1fr_0.75fr_auto] md:divide-x md:divide-forest/10`} aria-label="Search G’Host stays">
+      <form onSubmit={submit} className={`relative mx-auto hidden ${isCompact ? 'max-w-[1120px]' : 'max-w-[1440px]'} px-5 transition-all duration-300 sm:px-8 lg:px-12 lg:grid lg:grid-cols-[1.25fr_1fr_1fr_0.75fr_auto] lg:divide-x lg:divide-forest/10`} aria-label="Search G’Host stays">
         <div className={`pr-5 transition-all duration-300 ${isCompact ? 'py-2.5' : 'py-3.5'}`}>
           <span className={`block text-[0.65rem] font-bold uppercase tracking-[0.14em] text-forest/55 ${isCompact ? 'hidden' : ''}`}>Stay type</span>
           <CustomSelect
@@ -235,9 +236,9 @@ function BookingBar({ availableBuildings, maxGuests, building, setBuilding, chec
         <div className={`px-5 transition-all duration-300 ${isCompact ? 'py-2.5' : 'py-3.5'}`}>
           <span className={`block text-[0.65rem] font-bold uppercase tracking-[0.14em] text-forest/55 ${isCompact ? 'hidden' : ''}`}>Guests</span>
           <div className={`${isCompact ? '' : 'mt-1'} flex items-center justify-between font-semibold text-forest`}>
-            <button type="button" aria-label="Remove guest" onClick={() => setGuests((c) => (c == null || c <= 1 ? null : c - 1))} className="grid h-7 w-7 place-items-center rounded-full border border-forest/20 transition hover:bg-forest hover:text-cream">−</button>
-            <span>{guests ?? 'Any'}</span>
-            <button type="button" aria-label="Add guest" onClick={() => setGuests((c) => Math.min(maxGuests, (c ?? 0) + 1))} className="grid h-7 w-7 place-items-center rounded-full border border-forest/20 transition hover:bg-forest hover:text-cream">+</button>
+            <button type="button" aria-label="Remove guest" onClick={() => setGuests((c) => (c == null || c <= 2 ? null : c - 1))} className="grid h-7 w-7 place-items-center rounded-full border border-forest/20 transition hover:bg-forest hover:text-cream">−</button>
+            <span>{guests == null ? 'Any' : guestCountLabel}</span>
+            <button type="button" aria-label="Add guest" onClick={() => setGuests((c) => (c == null ? 2 : Math.min(maxGuests, c + 1)))} className="grid h-7 w-7 place-items-center rounded-full border border-forest/20 transition hover:bg-forest hover:text-cream">+</button>
           </div>
         </div>
         <div className="flex items-center py-2 pl-5">
@@ -255,7 +256,7 @@ export default function Rooms() {
   const currentRooms = staysData?.rooms?.length ? staysData.rooms : rooms
   const currentBuildings = staysData?.buildings?.length ? staysData.buildings : buildings
   const currentPlans = staysData?.plans?.length ? staysData.plans : plans
-  const maxGuests = staysData?.MAX_GUESTS ?? MAX_GUESTS
+  const maxGuests = Math.min(20, staysData?.MAX_GUESTS ?? MAX_GUESTS)
   const mapAdd = staysData?.MAP_ADD ?? MAP_ADD
   const currentRecommendedFor = (guestCount) => {
     const rule = staysData?.recommendationRules?.find(
@@ -266,6 +267,9 @@ export default function Rooms() {
   }
   const currentWhatsApp = (message) => backendWhatsAppLink(currentSite, message) ?? waLink(message)
   const groupBanner = staysData?.roomDetailSettings?.groupBanner ?? {}
+  const filterBox = staysData?.roomDetailSettings?.filterBox ?? {}
+  const currentSorts = filterBox.sortOptions?.length ? filterBox.sortOptions : sorts
+  const currentViewOptions = filterBox.viewOptions?.length ? filterBox.viewOptions : viewOptions
   const [building, setBuilding] = useState('all')
   const [guests, setGuests] = useState(null) // null = any group size
   const [plan, setPlan] = useState('BB')
@@ -286,6 +290,14 @@ export default function Rooms() {
     const i = q.get('in'), o = q.get('out')
     if (i && i >= todayISO()) { setCheckIn(i); if (o && o > i) setCheckOut(o) }
   }, [])
+
+  const currentRule = useMemo(() => {
+    if (guests == null) return null
+    return staysData?.recommendationRules?.find(
+      (item) => guests >= item.minGuests && guests <= item.maxGuests,
+    ) ?? null
+  }, [guests, staysData])
+  const activeHintText = guests == null ? null : (currentRule?.hintText || groupHint(guests))
 
   const priceActive = priceMin > 0 || priceMax < PRICE_MAX
 
@@ -308,7 +320,8 @@ export default function Rooms() {
   const clearFilters = () => { setBuilding('all'); setGuests(null); setPlan('BB'); setView('any'); setPriceMin(0); setPriceMax(PRICE_MAX); setSort('best'); setCheckIn(''); setCheckOut('') }
   const activeCount = [building !== 'all', guests != null, plan !== 'BB', view !== 'any', priceActive, checkIn || checkOut].filter(Boolean).length
   const hiddenAsk = priceActive && visible.some((room) => room.whatsappOnly)
-  const guestLabel = guests == null ? 'Any size' : `${guests} ${guests === 1 ? 'guest' : 'guests'}`
+  const guestNumberLabel = guests >= maxGuests ? `${maxGuests}+` : `${guests}`
+  const guestLabel = guests == null ? 'Any size' : `${guestNumberLabel} ${guests === 1 ? 'guest' : 'guests'}`
   const dateInput = 'mt-1.5 w-full border border-forest/20 bg-white px-3 py-2 text-sm font-semibold normal-case tracking-normal text-forest outline-none focus:border-forest'
 
   return (
@@ -332,12 +345,12 @@ export default function Rooms() {
             <h1 className="font-display font-semibold text-forest type-page">{staysData?.roomDetailSettings?.catalogTitle || 'Rooms & Stays'}</h1>
           </div>
           <div className="flex w-full items-center justify-between gap-3 sm:w-auto sm:justify-end">
-            <p className="text-xs font-semibold text-forest/65 sm:text-sm">{visible.length} {visible.length === 1 ? 'stay' : 'stays'}{guests != null ? ` for ${guests} ${guests === 1 ? 'guest' : 'guests'}` : ''}{hiddenAsk ? ' · includes WhatsApp rates' : ''}</p>
+            <p className="text-xs font-semibold text-forest/65 sm:text-sm">{visible.length} {visible.length === 1 ? 'stay' : 'stays'}{guests != null ? ` for ${guestNumberLabel} ${guests === 1 ? 'guest' : 'guests'}` : ''}{hiddenAsk ? ' · includes WhatsApp rates' : ''}</p>
             <CustomSelect
               ariaLabel="Sort stays"
               value={sort}
               onChange={setSort}
-              options={sorts.map((item) => ({ value: item.id, label: item.label }))}
+              options={currentSorts.map((item) => ({ value: item.id, label: item.label }))}
               prefixIcon={<ArrowUpDown className="h-3.5 w-3.5 shrink-0 text-forest/55" aria-hidden="true" />}
               triggerClassName="rounded-full border border-forest/15 bg-white px-3.5 py-2 text-xs font-semibold text-forest hover:border-forest/35"
               menuAlign="right"
@@ -376,7 +389,7 @@ export default function Rooms() {
             <aside aria-label="Filter stays" className={`${filtersOpen ? 'block' : 'hidden'} no-scrollbar mt-3 overflow-hidden rounded-2xl border border-forest/15 bg-forest/10 p-px shadow-soft lg:mt-0 lg:block lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto`}>
               <div className="space-y-px">
                 <div className="flex items-center justify-between bg-white px-5 py-3.5">
-                  <h2 className="font-display text-lg font-semibold text-forest">Filter by</h2>
+                  <h2 className="font-display text-lg font-semibold text-forest">{filterBox.heading || 'Filter by'}</h2>
                   {activeCount > 0 && (
                     <button type="button" onClick={clearFilters} className="inline-flex items-center gap-1 rounded-full bg-white px-3 py-1 text-xs font-semibold text-forest transition hover:bg-sun">
                       <RotateCcw className="h-3 w-3" aria-hidden="true" />Reset
@@ -386,18 +399,24 @@ export default function Rooms() {
 
                 <div className="bg-white px-5 py-4">
                   <div className="flex items-baseline justify-between gap-2">
-                    <label className="text-[0.65rem] font-bold uppercase tracking-[0.14em] text-forest/55">Guests</label>
+                    <label className="text-[0.65rem] font-bold uppercase tracking-[0.14em] text-forest/55">{filterBox.guestsLabel || 'Guests'}</label>
                     <span className="text-xs font-semibold text-forest">{guestLabel}</span>
                   </div>
                   <div className="mt-3">
-                    <RangeSlider min={0} max={maxGuests} step={1} value={guests ?? 0} onChange={(n) => setGuests(n === 0 ? null : n)} labels={['Number of guests']} />
+                    <RangeSlider min={0} max={maxGuests} step={1} value={guests ?? 0} onChange={(n) => setGuests(n === 0 ? null : Math.max(2, n))} labels={['Number of guests']} />
                   </div>
-                  <div className="mt-1.5 flex justify-between text-[0.7rem] text-forest/50"><span>Any</span><span>{maxGuests}</span></div>
+                  <div className="mt-1.5 flex justify-between text-[0.7rem] text-forest/50"><span>Any</span><span>{maxGuests}+</span></div>
+                  {activeHintText && (
+                    <div className="mt-3 flex items-start gap-2 rounded-xl border border-forest/12 bg-forest/[0.03] p-2.5 text-[0.72rem] leading-relaxed text-forest/80">
+                      <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0 text-sun-text" aria-hidden="true" />
+                      <span>{activeHintText}</span>
+                    </div>
+                  )}
                 </div>
 
                 <div className="bg-white px-5 py-4">
                   <div className="flex items-baseline justify-between gap-2">
-                    <label className="text-[0.65rem] font-bold uppercase tracking-[0.14em] text-forest/55">Price / night</label>
+                    <label className="text-[0.65rem] font-bold uppercase tracking-[0.14em] text-forest/55">{filterBox.priceLabel || 'Price / night'}</label>
                     <span className="text-xs font-semibold text-forest">NPR {priceText(priceMin)} – {priceText(priceMax)}</span>
                   </div>
                   <div className="mt-3">
@@ -407,9 +426,9 @@ export default function Rooms() {
                 </div>
 
                 <div role="group" aria-labelledby="filter-building" className="bg-white px-5 py-4">
-                  <p id="filter-building" className="text-[0.65rem] font-bold uppercase tracking-[0.14em] text-forest/55">Building</p>
+                  <p id="filter-building" className="text-[0.65rem] font-bold uppercase tracking-[0.14em] text-forest/55">{filterBox.buildingLabel || 'Building'}</p>
                   <div className="mt-2 space-y-1">
-                    {[{ id: 'all', name: 'Both buildings' }, ...currentBuildings].map((item) => (
+                    {[{ id: 'all', name: filterBox.bothBuildingsLabel || 'Both buildings' }, ...currentBuildings].map((item) => (
                       <Option key={item.id} name="building" checked={building === item.id} onChange={() => setBuilding(item.id)}>{item.name}</Option>
                     ))}
                   </div>
@@ -422,7 +441,7 @@ export default function Rooms() {
                     aria-expanded={moreFiltersOpen}
                     className="flex w-full items-center justify-between py-1 text-xs font-bold uppercase tracking-[0.12em] text-forest/75 hover:text-forest"
                   >
-                    <span>More filters</span>
+                    <span>{filterBox.moreLabel || 'More filters'}</span>
                     <ChevronDown className={`h-4 w-4 transition ${moreFiltersOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
                   </button>
                 </div>
@@ -437,14 +456,14 @@ export default function Rooms() {
                       className="space-y-px overflow-hidden"
                     >
                       <div role="group" aria-labelledby="filter-view" className="bg-white px-5 py-4">
-                        <p id="filter-view" className="text-[0.65rem] font-bold uppercase tracking-[0.14em] text-forest/55">View</p>
+                        <p id="filter-view" className="text-[0.65rem] font-bold uppercase tracking-[0.14em] text-forest/55">{filterBox.viewLabel || 'View'}</p>
                         <div className="mt-2 space-y-1">
-                          {viewOptions.map((item) => <Option key={item.id} name="view" checked={view === item.id} onChange={() => setView(item.id)}>{item.label}</Option>)}
+                          {currentViewOptions.map((item) => <Option key={item.id} name="view" checked={view === item.id} onChange={() => setView(item.id)}>{item.label}</Option>)}
                         </div>
                       </div>
 
                       <div role="group" aria-labelledby="filter-plan" className="bg-white px-5 py-4">
-                        <p id="filter-plan" className="text-[0.65rem] font-bold uppercase tracking-[0.14em] text-forest/55">Meal plan</p>
+                        <p id="filter-plan" className="text-[0.65rem] font-bold uppercase tracking-[0.14em] text-forest/55">{filterBox.planLabel || 'Meal plan'}</p>
                         <div className="mt-2 space-y-1">
                           {currentPlans.map((item) => <Option key={item.id} name="plan" checked={plan === item.id} onChange={() => setPlan(item.id)} hint={item.note}>{item.label} ({item.short})</Option>)}
                         </div>
@@ -469,11 +488,10 @@ export default function Rooms() {
           <div id="stay-results">
             <div className="grid gap-4 sm:gap-6 md:grid-cols-2">
               {visible.map((room, index) => {
-                const eyebrow = (
-                  room.building === 'both'
-                    ? 'Both buildings'
-                    : (currentBuildings.find((item) => item.id === room.building)?.name ?? buildingLabel(room))
-                ).toUpperCase()
+                const isComboStay = !room.catalog || room.kind === 'combo' || (room.includes?.length ?? 0) > 1
+                const badgeText = isComboStay
+                  ? (room.catalogBadge || room.badge || 'Recommended Combo')
+                  : (guests != null && index === 0 ? 'Best match' : undefined)
                 return (
                   <motion.div
                     key={room.id}
@@ -488,6 +506,7 @@ export default function Rooms() {
                       href={`/rooms/${room.id}${stayQuery({ guests, plan, checkIn, checkOut })}`}
                       showIcons
                       plan={plan}
+                      badgeText={badgeText}
                     />
                   </motion.div>
                 )
