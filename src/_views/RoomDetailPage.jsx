@@ -14,6 +14,7 @@ import RoomCard from '../components/RoomCard.jsx'
 import { Button, Reveal } from '../components/ui.jsx'
 import CtaBanner from '../components/CtaBanner.jsx'
 import BookingPanel from '../components/BookingPanel.jsx'
+import EsewaPaymentModal from '../components/EsewaPaymentModal.jsx'
 import {
   rooms, buildingLabel, describePrice, rateTable, formatNpr, stayMessage, MAP_ADD, plans,
 } from '../data/rooms.js'
@@ -225,6 +226,7 @@ export default function RoomDetailPage({ room: initialRoom }) {
   const [copied, setCopied] = useState(false)
   const [photo, setPhoto] = useState(null) // lightbox index
   const [expandedPlan, setExpandedPlan] = useState(null)
+  const [esewaOpen, setEsewaOpen] = useState(false)
   const [enquiry, setEnquiry] = useState({ name: '', phone: '', message: '' })
   const panelRef = useRef(null)
   const setDates = (inDate, outDate) => { setCheckIn(inDate); setCheckOut(outDate) }
@@ -523,8 +525,8 @@ export default function RoomDetailPage({ room: initialRoom }) {
 
       <div className="wrap grid grid-cols-[minmax(0,1fr)] gap-8 py-8 sm:gap-10 sm:py-10 lg:grid-cols-[minmax(0,1fr)_23rem] lg:gap-14">
         {/* Sidebar: first on phones, floating sticky beside the details on desktop */}
-        <aside className="no-scrollbar space-y-4 lg:sticky lg:top-24 lg:order-2 lg:max-h-[calc(100vh-7rem)] lg:self-start lg:overflow-y-auto">
-          <div className="rounded-2xl border border-forest/15 bg-white p-4 shadow-[0_18px_45px_rgba(35,70,53,0.08)] sm:p-5">
+        <aside className="space-y-4 lg:sticky lg:top-20 lg:order-2 lg:self-start">
+          <div className="rounded-2xl border border-forest/15 bg-white p-4 shadow-[0_18px_45px_rgba(35,70,53,0.08)] sm:p-4">
             {tab === 'booking' ? (
               <BookingPanel
                 room={room}
@@ -714,16 +716,28 @@ export default function RoomDetailPage({ room: initialRoom }) {
 
                       {selected ? (
                         room.whatsappOnly || nights > 0 ? (
-                          <a
-                            href={currentWhatsApp(stayMessage(room, { guests, plan: p.id, checkIn, checkOut }))}
-                            onClick={() => recordBookingInBackend({ room, guests, plan: p.id, checkIn, checkOut })}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="mt-4 inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-full bg-sun px-4 text-sm font-semibold text-white transition hover:bg-sun-dark"
-                          >
-                            {room.whatsappOnly ? 'Ask on WhatsApp' : 'Request on WhatsApp'}
-                            <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                          </a>
+                          <div className="mt-4 space-y-2">
+                            {!room.whatsappOnly && nights > 0 && (
+                              <button
+                                type="button"
+                                onClick={() => setEsewaOpen(true)}
+                                className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-full bg-[#60BB46] px-4 text-sm font-bold text-white shadow-sm transition hover:bg-[#52a43b]"
+                              >
+                                <Wallet className="h-4 w-4" aria-hidden="true" />
+                                <span>Pay with eSewa</span>
+                              </button>
+                            )}
+                            <a
+                              href={currentWhatsApp(stayMessage(room, { guests, plan: p.id, checkIn, checkOut }))}
+                              onClick={() => recordBookingInBackend({ room, guests, plan: p.id, checkIn, checkOut })}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-full bg-sun px-4 text-sm font-semibold text-white transition hover:bg-sun-dark"
+                            >
+                              {room.whatsappOnly ? 'Ask on WhatsApp' : 'Request on WhatsApp'}
+                              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                            </a>
+                          </div>
                         ) : (
                           <button
                             type="button"
@@ -910,12 +924,37 @@ export default function RoomDetailPage({ room: initialRoom }) {
             )}
           </div>
           {barReady ? (
-            <a tabIndex={panelVisible ? -1 : 0} href={currentWhatsApp(stayMessage(room, { guests, plan, checkIn, checkOut }))} onClick={() => recordBookingInBackend({ room, guests, plan, checkIn, checkOut })} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-full bg-sun px-4 text-xs font-semibold text-white sm:min-h-[48px] sm:px-5 sm:text-sm"><MessageCircle className="h-4 w-4" aria-hidden="true" />{room.whatsappOnly ? 'Ask us' : 'Request stay'}</a>
+            <div className="flex shrink-0 items-center gap-2">
+              {!room.whatsappOnly && nights > 0 && (
+                <button
+                  type="button"
+                  tabIndex={panelVisible ? -1 : 0}
+                  onClick={() => setEsewaOpen(true)}
+                  className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-full bg-[#60BB46] px-4 text-xs font-bold text-white sm:min-h-[48px] sm:px-5 sm:text-sm"
+                >
+                  <Wallet className="h-4 w-4" aria-hidden="true" />
+                  <span>eSewa</span>
+                </button>
+              )}
+              <a tabIndex={panelVisible ? -1 : 0} href={currentWhatsApp(stayMessage(room, { guests, plan, checkIn, checkOut }))} onClick={() => recordBookingInBackend({ room, guests, plan, checkIn, checkOut })} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-full bg-sun px-4 text-xs font-semibold text-white sm:min-h-[48px] sm:px-5 sm:text-sm"><MessageCircle className="h-4 w-4" aria-hidden="true" />{room.whatsappOnly ? 'Ask us' : 'Request stay'}</a>
+            </div>
           ) : (
             <button type="button" tabIndex={panelVisible ? -1 : 0} onClick={goToBooking} className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-full bg-sun px-4 text-xs font-semibold text-white sm:min-h-[48px] sm:px-5 sm:text-sm"><CalendarDays className="h-4 w-4" aria-hidden="true" />Choose dates</button>
           )}
         </div>
       </div>
+
+      <EsewaPaymentModal
+        open={esewaOpen}
+        onClose={() => setEsewaOpen(false)}
+        room={room}
+        guests={guests}
+        plan={plan}
+        checkIn={checkIn}
+        checkOut={checkOut}
+        nights={nights || 1}
+        amount={quote ? (quote.kind === 'range' ? quote.min : quote.total) : room.price || 3500}
+      />
     </div>
   )
 }

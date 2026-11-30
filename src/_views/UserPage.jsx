@@ -27,6 +27,10 @@ import {
 import { rooms } from '../data/rooms.js'
 import { API_BASE_URL, backendMediaUrl, useBackendData } from '../lib/backend.jsx'
 import {
+  cancelEsewaIntentPayment,
+  checkEsewaIntentStatus,
+} from '../lib/esewa.js'
+import {
   fetchWishlistFromBackend,
   getWishlistSlugs,
   setWishlistSlugs,
@@ -1701,6 +1705,24 @@ export default function UserPage() {
                   <span className="text-neutral-400">Destination</span>
                   <span className="font-semibold text-neutral-900">{selectedOrder.to}</span>
                 </div>
+                {selectedOrder.esewa_booking_id && (
+                  <>
+                    <div className="flex justify-between">
+                      <span className="text-neutral-400">eSewa Booking ID</span>
+                      <span className="font-mono font-semibold text-neutral-900">
+                        {selectedOrder.esewa_booking_id}
+                      </span>
+                    </div>
+                    {selectedOrder.reference_code && (
+                      <div className="flex justify-between">
+                        <span className="text-neutral-400">eSewa Reference Code</span>
+                        <span className="font-mono font-bold text-[#2d6a1e]">
+                          {selectedOrder.reference_code}
+                        </span>
+                      </div>
+                    )}
+                  </>
+                )}
                 {selectedOrder.notes && (
                   <div className="rounded-2xl bg-neutral-50 p-3 text-neutral-700">
                     {selectedOrder.notes}
@@ -1726,17 +1748,79 @@ export default function UserPage() {
                 ))}
               </div>
 
-              <div className="mt-6 flex items-center justify-between border-t border-neutral-100 pt-4">
+              <div className="mt-6 flex flex-wrap items-center justify-between gap-2 border-t border-neutral-100 pt-4">
                 <span className="text-sm font-bold text-neutral-900">
                   Total: {selectedOrder.total}
                 </span>
-                <button
-                  type="button"
-                  onClick={() => setSelectedOrder(null)}
-                  className="rounded-full bg-neutral-900 px-6 py-2 text-xs font-semibold text-white"
-                >
-                  Close
-                </button>
+                <div className="flex flex-wrap items-center gap-2">
+                  {selectedOrder.esewa_booking_id && selectedOrder.status === 'shipping' && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          const res = await checkEsewaIntentStatus({
+                            booking_id: selectedOrder.esewa_booking_id,
+                            correlation_id: selectedOrder.correlation_id,
+                            transaction_uuid: selectedOrder.transaction_uuid,
+                            simulateSuccess: true,
+                          })
+                          if (res.response?.code === 'IP-201') {
+                            const nextOrders = orders.map((o) =>
+                              o.id === selectedOrder.id
+                                ? {
+                                    ...o,
+                                    status: 'arrived',
+                                    statusBadge: 'Paid via eSewa',
+                                    reference_code: res.response.data.reference_code,
+                                  }
+                                : o,
+                            )
+                            saveSession({ ...session, orders: nextOrders })
+                            setSelectedOrder(null)
+                            setOrderFilter('arrived')
+                            notify(`eSewa payment verified (Ref: ${res.response.data.reference_code})`)
+                          }
+                        }}
+                        className="rounded-full bg-[#60BB46] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#52a43b]"
+                      >
+                        Verify eSewa Status
+                      </button>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          const res = await cancelEsewaIntentPayment({
+                            booking_id: selectedOrder.esewa_booking_id,
+                            correlation_id: selectedOrder.correlation_id,
+                            transaction_uuid: selectedOrder.transaction_uuid,
+                          })
+                          if (res.response?.code === 'IP-210') {
+                            const nextOrders = orders.map((o) =>
+                              o.id === selectedOrder.id
+                                ? { ...o, status: 'canceled', statusBadge: 'Canceled' }
+                                : o,
+                            )
+                            saveSession({ ...session, orders: nextOrders })
+                            setSelectedOrder(null)
+                            setOrderFilter('canceled')
+                            notify('eSewa booking intent cancelled (IP-210).')
+                          } else {
+                            notify(res.response?.error_message || 'Transaction already processed')
+                          }
+                        }}
+                        className="rounded-full border border-red-200 bg-red-50 px-4 py-2 text-xs font-semibold text-red-700 transition hover:bg-red-100"
+                      >
+                        Cancel Intent
+                      </button>
+                    </>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setSelectedOrder(null)}
+                    className="rounded-full bg-neutral-900 px-6 py-2 text-xs font-semibold text-white"
+                  >
+                    Close
+                  </button>
+                </div>
               </div>
             </motion.div>
           </motion.div>

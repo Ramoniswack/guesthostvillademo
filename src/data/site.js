@@ -13,7 +13,7 @@ export const site = {
   whatsappDisplay: '+977 984-0023756',
   whatsappNumber: '9779840023756',
   email: 'theghostvilla@gmail.com',
-  address: 'Sarangkot Road, Ranipauwa (Fulbari), Pokhara 33700, Nepal',
+  address: 'Sarangkot Road, Pokhara 33700, Nepal',
   locationNote: '20 minutes from Lakeside & central Pokhara',
   hours: 'Open daily · 7:00 AM – 10:00 PM',
 

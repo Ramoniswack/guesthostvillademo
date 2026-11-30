@@ -1,12 +1,13 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { CalendarDays, ChevronDown, Heart, Minus, Plus, Star } from 'lucide-react'
+import { CalendarDays, ChevronDown, Heart, Minus, Plus, Star, Wallet } from 'lucide-react'
 import DateRangePicker from './DateRangePicker.jsx'
+import EsewaPaymentModal from './EsewaPaymentModal.jsx'
 import { plans, describePrice, formatNpr, stayMessage, MAP_ADD, rooms } from '../data/rooms.js'
 import { waLink } from '../data/site.js'
-import { blockedSetFor, fmtDate, nightsBetween, recordBookingInBackend, stayQuote } from '../lib/booking.js'
+import { addDays, blockedSetFor, fmtDate, nightsBetween, recordBookingInBackend, stayQuote } from '../lib/booking.js'
 import { backendWhatsAppLink, useBackendData } from '../lib/backend.jsx'
 
 const nightsText = (n) => `${n} ${n === 1 ? 'night' : 'nights'}`
@@ -54,9 +55,26 @@ export default function BookingPanel({
   const currentWhatsApp = (message) => backendWhatsAppLink(currentSite, message) ?? waLink(message)
   const [localOpen, setLocalOpen] = useState(false)
   const [groupOpen, setGroupOpen] = useState(false)
+  const [esewaOpen, setEsewaOpen] = useState(false)
+  const hoverCloseTimer = useRef(null)
 
   const calendarOpen = controlledOpen !== undefined ? controlledOpen : localOpen
   const setCalendarOpen = setControlledOpen || setLocalOpen
+
+  const openCalendarOnHover = () => {
+    if (hoverCloseTimer.current) {
+      clearTimeout(hoverCloseTimer.current)
+      hoverCloseTimer.current = null
+    }
+    setCalendarOpen(true)
+  }
+
+  const closeCalendarOnLeave = () => {
+    if (hoverCloseTimer.current) clearTimeout(hoverCloseTimer.current)
+    hoverCloseTimer.current = setTimeout(() => {
+      setCalendarOpen(false)
+    }, 180)
+  }
 
   const blocked = useMemo(
     () => blockedSetFor(room, backend?.stays?.blockedNights, allRooms),
@@ -64,8 +82,11 @@ export default function BookingPanel({
   )
   const nights = nightsBetween(checkIn, checkOut)
   const hasDates = nights > 0
+  const hasAnyDate = Boolean(checkIn)
+  const effectiveNights = hasDates ? nights : 1
+  const effectiveCheckOut = checkOut || (checkIn ? addDays(checkIn, 1) : '')
   const price = describePrice(room, guests, plan, mapAdd)
-  const quote = hasDates ? stayQuote(room, guests, plan, nights, mapAdd) : null
+  const quote = hasAnyDate ? stayQuote(room, guests, plan, effectiveNights, mapAdd) : null
   const ask = room.whatsappOnly
 
   const onDates = (ci, co) => {
@@ -82,17 +103,24 @@ export default function BookingPanel({
   return (
     <div ref={panelRef} id="book" className="scroll-mt-28">
       {/* Top price */}
-      <div className="border-b border-forest/10 pb-4">
+      <div className="border-b border-forest/10 pb-3">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <div className="flex flex-wrap items-baseline gap-2">
-            <span className="font-display text-3xl font-bold leading-none tracking-tight text-forest">
+            <span className="font-display text-2xl font-bold leading-none tracking-tight text-forest sm:text-[1.75rem]">
               {price.perHeadAmount || price.main}
             </span>
-            <span className="text-sm text-forest/65">{ask ? 'on WhatsApp' : 'per person'}</span>
+            <span className="text-xs font-medium text-forest/65 sm:text-sm">
+              {ask ? 'on WhatsApp' : 'per person'}
+            </span>
           </div>
+          {hasDates && !ask && quote && (
+            <span className="rounded-full bg-forest/10 px-2.5 py-1 text-[0.7rem] font-bold text-forest">
+              {nightsText(nights)} · {quote.kind === 'range' ? range(quote.min, quote.max) : formatNpr(quote.total)}
+            </span>
+          )}
         </div>
         {price.note && (
-          <p className="mt-1.5 text-xs text-forest/55">
+          <p className="mt-1 text-xs text-forest/55">
             {price.note}
           </p>
         )}
@@ -104,7 +132,7 @@ export default function BookingPanel({
           type="button"
           onClick={() => setGroupOpen((v) => !v)}
           aria-expanded={groupOpen}
-          className="flex w-full items-center justify-center gap-2 py-3 text-sm font-semibold text-forest transition hover:text-forest/75"
+          className="flex w-full items-center justify-center gap-2 py-2.5 text-xs font-semibold text-forest transition hover:text-forest/75 sm:text-sm"
         >
           <span>Group pricing</span>
           <ChevronDown className={`h-4 w-4 text-forest/60 transition ${groupOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
@@ -118,7 +146,7 @@ export default function BookingPanel({
               transition={{ duration: 0.24, ease: [0.22, 0.61, 0.36, 1] }}
               className="overflow-hidden"
             >
-              <div className="space-y-3 pb-4">
+              <div className="space-y-2.5 pb-3">
                 <div className="grid grid-cols-2 gap-2">
                   {currentPlans.map((item) => {
                     const on = plan === item.id
@@ -147,9 +175,9 @@ export default function BookingPanel({
         </AnimatePresence>
       </div>
 
-      {/* Grouped rounded input box: Guests + Select date */}
-      <div className="mt-4 divide-y divide-forest/15 rounded-xl border border-forest/20 bg-white">
-        <div className="flex items-center justify-between gap-3 px-4 py-3">
+      {/* Grouped rounded input box: Guests + Select date (hovering the date row opens the calendar popover) */}
+      <div className="relative mt-3 rounded-xl border border-forest/20 bg-white">
+        <div className="flex items-center justify-between gap-3 border-b border-forest/15 px-3.5 py-2.5">
           <div className="min-w-0">
             <p className="text-sm font-bold text-forest">Guests</p>
             <p className="mt-0.5 truncate text-xs text-forest/55">
@@ -159,65 +187,100 @@ export default function BookingPanel({
           <Stepper value={guests} min={room.minGuests} max={room.maxGuests} onChange={setGuests} label="guest" />
         </div>
 
-        <button
-          type="button"
-          onClick={() => setCalendarOpen((v) => !v)}
-          aria-expanded={calendarOpen}
-          className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition hover:bg-forest/[0.03]"
+        <div
+          className="relative"
+          onMouseEnter={openCalendarOnHover}
+          onMouseLeave={closeCalendarOnLeave}
         >
-          <span className="flex min-w-0 items-center gap-2.5">
-            <CalendarDays className="h-4 w-4 shrink-0 text-forest/65" aria-hidden="true" />
-            <span className={`truncate text-sm font-semibold ${hasDates ? 'text-forest' : 'text-forest/80'}`}>
-              {dateSummary}
+          <button
+            type="button"
+            onClick={() => setCalendarOpen((v) => !v)}
+            aria-expanded={calendarOpen}
+            className="flex w-full items-center justify-between gap-3 rounded-b-xl px-3.5 py-2.5 text-left transition hover:bg-forest/[0.03]"
+          >
+            <span className="flex min-w-0 items-center gap-2.5">
+              <CalendarDays className="h-4 w-4 shrink-0 text-forest/65" aria-hidden="true" />
+              <span className={`truncate text-sm font-semibold ${hasAnyDate ? 'text-forest' : 'text-forest/80'}`}>
+                {dateSummary}
+              </span>
             </span>
-          </span>
-          <ChevronDown className={`h-4 w-4 shrink-0 text-forest/60 transition ${calendarOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
-        </button>
+            <ChevronDown className={`h-4 w-4 shrink-0 text-forest/60 transition ${calendarOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
+          </button>
+
+          {/* Hover calendar popover */}
+          <AnimatePresence initial={false}>
+            {calendarOpen && (
+              <motion.div
+                initial={{ opacity: 0, y: 6, scale: 0.98 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: 6, scale: 0.98 }}
+                transition={{ duration: 0.18, ease: [0.22, 0.61, 0.36, 1] }}
+                className="absolute inset-x-0 top-full z-30 pt-2"
+              >
+                <div className="rounded-2xl border border-forest/20 bg-white p-3 shadow-[0_22px_50px_rgba(20,45,33,0.18)]">
+                  <DateRangePicker checkIn={checkIn} checkOut={checkOut} onChange={onDates} blocked={blocked} maxNights={maxNights} />
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
       </div>
 
-      {/* Inline calendar dropdown */}
-      <AnimatePresence initial={false}>
-        {calendarOpen && (
-          <motion.div
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: 'auto', opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: 0.25, ease: [0.22, 0.61, 0.36, 1] }}
-            className="overflow-hidden"
-          >
-            <div className="mt-3 rounded-xl border border-forest/15 bg-white p-3 shadow-soft">
-              <DateRangePicker checkIn={checkIn} checkOut={checkOut} onChange={onDates} blocked={blocked} maxNights={maxNights} />
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* Total row - only show when dates are selected */}
+      {/* Total row - show only after full date selection in calendar */}
       {!ask && hasDates && quote && (
-        <div className="mt-4 rounded-xl border border-forest/15 bg-cream/30 p-4">
+        <div className="mt-3 rounded-xl border border-forest/15 bg-cream/30 px-3.5 py-2.5">
           <div className="flex items-baseline justify-between gap-4">
-            <span className="text-sm font-semibold text-forest">Total</span>
-            <div className="text-right">
-              <p className="font-display text-2xl font-bold leading-none text-forest">
-                {quote.kind === 'range' ? range(quote.min, quote.max) : formatNpr(quote.total)}
-              </p>
-              <p className="mt-1.5 text-xs text-forest/65">
-                {nightsText(nights)} · {guests} {guests === 1 ? 'guest' : 'guests'}
-              </p>
-            </div>
+            <span className="text-xs font-semibold text-forest">
+              Total ({nightsText(nights)} · {guests} {guests === 1 ? 'guest' : 'guests'})
+            </span>
+            <p className="font-display text-xl font-bold leading-none text-forest">
+              {quote.kind === 'range' ? range(quote.min, quote.max) : formatNpr(quote.total)}
+            </p>
           </div>
         </div>
       )}
 
-      {/* Action buttons */}
-      <div className="mt-4 space-y-2.5">
+      {/* Action buttons — Pay with eSewa is enabled only after selecting in calendar */}
+      <div className="mt-3 space-y-2">
+        {!ask && (
+          <button
+            type="button"
+            disabled={!hasDates}
+            onClick={() => {
+              if (!hasDates) {
+                setCalendarOpen(true)
+                return
+              }
+              setCalendarOpen(false)
+              setEsewaOpen(true)
+            }}
+            className={`inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full px-4 text-sm font-bold transition ${
+              hasDates
+                ? 'bg-[#60BB46] text-white shadow-sm hover:bg-[#52a43b]'
+                : 'cursor-not-allowed border border-forest/15 bg-forest/10 text-forest/45'
+            }`}
+          >
+            <Wallet className="h-4 w-4" aria-hidden="true" />
+            <span>
+              {hasDates && quote
+                ? `Pay with eSewa · ${quote.kind === 'range' ? formatNpr(quote.min) : formatNpr(quote.total)}`
+                : checkIn
+                  ? 'Select check-out date to pay'
+                  : 'Select dates in calendar to pay'}
+            </span>
+          </button>
+        )}
+
         {ask || hasDates ? (
           <a
             href={currentWhatsApp(stayMessage(room, { guests, plan, checkIn, checkOut }))}
-            onClick={() => recordBookingInBackend({ room, guests, plan, checkIn, checkOut })}
+            onClick={() => {
+              setCalendarOpen(false)
+              recordBookingInBackend({ room, guests, plan, checkIn, checkOut })
+            }}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex min-h-[46px] w-full items-center justify-center rounded-full bg-sun px-4 text-sm font-semibold text-white transition hover:bg-sun-dark"
+            className="inline-flex min-h-[44px] w-full items-center justify-center rounded-full bg-sun px-4 text-sm font-semibold text-white transition hover:bg-sun-dark"
           >
             {ask ? 'Ask on WhatsApp' : 'Request on WhatsApp'}
           </a>
@@ -225,9 +288,9 @@ export default function BookingPanel({
           <button
             type="button"
             onClick={() => setCalendarOpen(true)}
-            className="inline-flex min-h-[46px] w-full items-center justify-center rounded-full bg-sun px-4 text-sm font-semibold text-white transition hover:bg-sun-dark"
+            className="inline-flex min-h-[44px] w-full items-center justify-center rounded-full bg-sun px-4 text-sm font-semibold text-white transition hover:bg-sun-dark"
           >
-            Check availability
+            {checkIn ? 'Pick check-out date' : 'Check availability'}
           </button>
         )}
 
@@ -235,22 +298,34 @@ export default function BookingPanel({
           <button
             type="button"
             onClick={onEnquire}
-            className="inline-flex min-h-[46px] w-full items-center justify-center rounded-full border border-forest/20 bg-white px-4 text-sm font-semibold text-forest transition hover:border-forest hover:bg-white/50"
+            className="inline-flex min-h-[42px] w-full items-center justify-center rounded-full border border-forest/20 bg-white px-4 text-sm font-semibold text-forest transition hover:border-forest hover:bg-white/50"
           >
             Enquire Now
           </button>
         )}
       </div>
 
+      <EsewaPaymentModal
+        open={esewaOpen}
+        onClose={() => setEsewaOpen(false)}
+        room={room}
+        guests={guests}
+        plan={plan}
+        checkIn={checkIn}
+        checkOut={checkOut}
+        nights={nights}
+        amount={quote ? (quote.kind === 'range' ? quote.min : quote.total) : room.price || 3500}
+      />
+
       {/* Trust & social proof footer */}
-      <div className="mt-5 divide-y divide-forest/10 border-t border-forest/10 pt-3.5 text-xs leading-relaxed text-forest/75">
-        <p className="flex items-start gap-2.5 pb-3">
+      <div className="mt-4 divide-y divide-forest/10 border-t border-forest/10 pt-3 text-xs leading-relaxed text-forest/75">
+        <p className="flex items-start gap-2.5 pb-2.5">
           <Star className="mt-0.5 h-4 w-4 shrink-0 fill-leaf text-leaf" aria-hidden="true" />
           <span>
             <strong className="font-semibold text-forest">{fill(cfg.bookingTrust?.one?.strong || '{review_count} reviews on Google', vars)}</strong> — {fill(cfg.bookingTrust?.one?.text || 'travellers rate us {rating} out of 5', vars)}
           </span>
         </p>
-        <p className="flex items-start gap-2.5 pt-3">
+        <p className="flex items-start gap-2.5 pt-2.5">
           <Heart className="mt-0.5 h-4 w-4 shrink-0 text-leaf" aria-hidden="true" />
           <span>
             <strong className="font-semibold text-forest">{cfg.bookingTrust?.two?.strong || 'Confirmed directly by the villa team'}</strong> — {cfg.bookingTrust?.two?.text || 'No payment now. Free cancellation within 48 hours of booking.'}

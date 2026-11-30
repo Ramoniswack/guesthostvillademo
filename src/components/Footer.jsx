@@ -86,7 +86,9 @@ export default function Footer() {
               <li><a href={currentAltTelLink} className="transition-colors hover:text-sun">{currentSite.altPhoneDisplay}</a></li>
               <li><a href={currentWhatsApp()} target="_blank" rel="noopener noreferrer" className="transition-colors hover:text-sun">WhatsApp us</a></li>
               <li><a href={`mailto:${currentSite.email}`} className="transition-colors hover:text-sun">{currentSite.email}</a></li>
-              <li className="max-w-xs text-sm leading-relaxed">{currentSite.address}</li>
+              <li className="max-w-xs text-sm leading-relaxed">
+                {String(currentSite.address || '').replace(/,?\s*Ranipauwa\s*\(Fulbari\)/i, '')}
+              </li>
               <li className="text-sm">{currentSite.hours}</li>
             </ul>
             <div className="mt-6 flex gap-3">

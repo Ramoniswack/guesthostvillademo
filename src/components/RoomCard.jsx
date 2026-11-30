@@ -55,7 +55,7 @@ export default function RoomCard({
   return (
     <Link
       href={targetHref}
-      className={`group/card relative block w-full overflow-hidden rounded-[24px] bg-forest-dark shadow-soft transition-transform duration-300 hover:-translate-y-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sun focus-visible:ring-offset-2 sm:rounded-[28px] ${sizeClass} ${className}`}
+      className={`group/card relative block w-full overflow-hidden rounded-[24px] bg-forest-dark shadow-soft transition-transform duration-300 ${showIcons ? '' : 'hover:-translate-y-1'} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sun focus-visible:ring-offset-2 sm:rounded-[28px] ${sizeClass} ${className}`}
     >
       <img
         src={backendMediaUrl(room.image)}
@@ -67,7 +67,7 @@ export default function RoomCard({
         <>
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/70 via-black/10 to-black/80"
+            className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/60 via-transparent to-black/20"
           />
 
           {/* Top-left text */}
@@ -86,22 +86,16 @@ export default function RoomCard({
 
           {/* Bottom-right icons: readable on touch devices, expanding on desktop hover */}
           {icons.length > 0 && (
-            <div className="absolute inset-x-0 bottom-0 p-5 sm:p-7">
-              <ul className="flex flex-wrap items-center justify-start gap-1.5 sm:justify-end sm:gap-2" aria-label="Room features">
-                {icons.map(({ icon: Ico, label, mobileShowText }) => (
-                  <li key={label}>
+            <div className="absolute bottom-0 right-0 w-[78%] rounded-tl-[3rem] bg-white py-2.5 pl-8 pr-4 shadow-[0_-6px_24px_rgba(0,0,0,0.15)] sm:w-[72%] sm:py-3 sm:pl-10 sm:pr-5">
+              <ul className="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2" aria-label="Room features">
+                {icons.map(({ icon: Ico, label }) => (
+                  <li key={label} className="group/icon relative h-7 w-7 hover:z-10">
                     <span
                       aria-label={label}
-                      className="group/icon inline-flex h-8 items-center rounded-full border border-white/25 bg-white/15 px-2.5 text-white backdrop-blur-md transition-all duration-300 hover:border-sun hover:bg-sun hover:px-3.5 hover:text-forest-dark"
+                      className="absolute right-0 top-0 inline-flex h-7 min-w-7 items-center justify-center overflow-hidden rounded-full border border-forest-dark/60 bg-white/90 px-[0.4rem] text-forest-dark transition-[background-color,border-color,color,box-shadow] duration-300 group-hover/icon:border-sun group-hover/icon:bg-sun group-hover/icon:shadow-md"
                     >
                       <Ico className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                      <span
-                        className={`overflow-hidden whitespace-nowrap text-[0.68rem] font-bold transition-all duration-300 ${
-                          mobileShowText
-                            ? 'ml-1.5 max-w-[10rem] opacity-100 sm:ml-0 sm:max-w-0 sm:opacity-0 sm:group-hover/icon:ml-1.5 sm:group-hover/icon:max-w-[10rem] sm:group-hover/icon:opacity-100'
-                            : 'max-w-0 opacity-0 group-hover/icon:ml-1.5 group-hover/icon:max-w-[10rem] group-hover/icon:opacity-100'
-                        }`}
-                      >
+                      <span className="max-w-0 overflow-hidden whitespace-nowrap text-[0.68rem] font-bold leading-none opacity-0 transition-[max-width,opacity,margin] duration-300 group-hover/icon:ml-1.5 group-hover/icon:mr-1 group-hover/icon:max-w-[12rem] group-hover/icon:opacity-100">
                         {label}
                       </span>
                     </span>
