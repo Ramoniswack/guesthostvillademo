@@ -264,10 +264,10 @@ export function syncEsewaBookingToUserPortal({
           : 'shipping'
     const statusBadge =
       status === 'SUCCESS'
-        ? 'Paid via eSewa'
+        ? 'Confirmed / Checked In'
         : status === 'CANCELED'
-          ? 'Canceled'
-          : 'Payment Pending'
+          ? 'Cancelled'
+          : 'Pending Confirmation'
 
     const formattedAmount = `NPR ${Number(amount || 0).toLocaleString('en-US')}`
     const orderEntry = {

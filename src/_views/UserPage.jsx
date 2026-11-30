@@ -177,78 +177,78 @@ const DEFAULT_DEMO_STATE = {
   },
   orders: [
     {
-      id: 'CTH-89765',
+      id: 'GV-89765',
       status: 'shipping',
-      statusBadge: 'On Deliver',
-      estimatedArrival: '28 May 2024',
-      from: 'Illinois, United States',
-      to: "George's House, Indonesia",
-      total: 'Rp 849.000',
+      statusBadge: 'Pending Confirmation',
+      estimatedArrival: '28 May 2026',
+      from: 'Sarangkot, Pokhara',
+      to: 'George Gika (2 guests · 2n)',
+      total: 'NPR 14,400',
       itemCount: 2,
-      notes: 'Mountain View Dome Stay + Pyramid Dining reservation',
+      notes: 'Mountain View Room (MV) + Pyramid Restro dining reservation',
       items: [
         {
           id: 101,
-          title: 'Japan Green Outer',
-          price: 'Rp 399.000',
-          qty: 1,
-          size: 'M',
+          title: 'Mountain View Room (MV)',
+          price: 'NPR 7,200',
+          qty: 2,
+          size: 'BB Plan · 2 Guests',
           image: '/images/room-couple.webp',
         },
         {
           id: 102,
-          title: 'White off jacket 2024',
-          price: 'Rp 450.000',
+          title: 'Pyramid Restro Dinner Set',
+          price: 'NPR 3,500',
           qty: 1,
-          size: 'M',
+          size: '2 Guests',
           image: '/images/pyramid.webp',
         },
       ],
     },
     {
-      id: 'CTH-81719',
+      id: 'GV-81719',
       status: 'shipping',
-      statusBadge: 'On Deliver',
-      estimatedArrival: '28 May 2024',
-      from: 'Illinois, United States',
-      to: "George's House, Indonesia",
-      total: 'Rp 2.300.000',
+      statusBadge: 'Pending Confirmation',
+      estimatedArrival: '12 Jun 2026',
+      from: 'Sarangkot, Pokhara',
+      to: 'George Gika (6 guests · 2n)',
+      total: 'NPR 32,000',
       itemCount: 2,
-      notes: 'Villa Top 2BHK Floor + Group BBQ setup',
+      notes: 'Villa Top 2BHK Floor + Hilltop BBQ setup',
       items: [
         {
           id: 201,
-          title: 'One set lawyer suits',
-          price: 'Rp 2.230.000',
-          qty: 1,
-          size: 'L',
+          title: 'Villa Top 2BHK Floor',
+          price: 'NPR 16,000',
+          qty: 2,
+          size: 'MAP Plan · 6 Guests',
           image: '/images/hero.webp',
         },
         {
           id: 202,
-          title: 'White off tee',
-          price: 'Rp 150.000',
+          title: 'Hilltop BBQ Setup',
+          price: 'NPR 4,500',
           qty: 1,
-          size: 'L',
+          size: '6 Guests',
           image: '/images/garden.webp',
         },
       ],
     },
     {
-      id: 'CTH-74210',
+      id: 'GV-74210',
       status: 'arrived',
-      statusBadge: 'Arrived',
-      estimatedArrival: '14 Apr 2024',
+      statusBadge: 'Confirmed / Checked In',
+      estimatedArrival: '14 Apr 2026',
       from: 'Sarangkot, Pokhara',
-      to: "George's House, Indonesia",
-      total: 'Rp 1.450.000',
+      to: 'George Gika (2 guests · 2n)',
+      total: 'NPR 18,500',
       itemCount: 2,
       notes: 'Crystal Pyramid Dome House weekend stay',
       items: [
         {
           id: 301,
           title: 'Crystal Pyramid Dome Stay (2 Nights)',
-          price: 'Rp 1.150.000',
+          price: 'NPR 15,000',
           qty: 1,
           size: 'BB Plan · 2 Guests',
           image: '/images/pyramid.webp',
@@ -256,7 +256,7 @@ const DEFAULT_DEMO_STATE = {
         {
           id: 302,
           title: 'Newari Khaja Platter & Wood-Fired Dinner',
-          price: 'Rp 300.000',
+          price: 'NPR 3,500',
           qty: 1,
           size: '2 Guests',
           image: '/images/day-aerial.webp',
@@ -264,20 +264,20 @@ const DEFAULT_DEMO_STATE = {
       ],
     },
     {
-      id: 'CTH-69104',
+      id: 'GV-69104',
       status: 'arrived',
-      statusBadge: 'Arrived',
-      estimatedArrival: '02 Mar 2024',
+      statusBadge: 'Confirmed / Checked In',
+      estimatedArrival: '02 Mar 2026',
       from: 'Sarangkot, Pokhara',
-      to: "George's House, Indonesia",
-      total: 'Rp 980.000',
+      to: 'George Gika (2 guests · 1n)',
+      total: 'NPR 9,800',
       itemCount: 1,
       notes: 'Mountain View Room couple getaway',
       items: [
         {
           id: 401,
           title: 'Mountain View Room (MV)',
-          price: 'Rp 980.000',
+          price: 'NPR 9,800',
           qty: 1,
           size: 'MAP Plan · 2 Guests',
           image: '/images/room-deluxe.webp',
@@ -285,20 +285,20 @@ const DEFAULT_DEMO_STATE = {
       ],
     },
     {
-      id: 'CTH-55320',
+      id: 'GV-55320',
       status: 'canceled',
-      statusBadge: 'Canceled',
-      estimatedArrival: '19 Jan 2024',
+      statusBadge: 'Cancelled',
+      estimatedArrival: '19 Jan 2026',
       from: 'Sarangkot, Pokhara',
-      to: "George's House, Indonesia",
-      total: 'Rp 3.500.000',
+      to: 'George Gika (18 guests · 2n)',
+      total: 'NPR 65,000',
       itemCount: 1,
       notes: 'Rescheduled group retreat',
       items: [
         {
           id: 501,
           title: 'Entire 7-BHK Main Villa Buyout',
-          price: 'Rp 3.500.000',
+          price: 'NPR 65,000',
           qty: 1,
           size: 'Up to 18 Guests',
           image: '/images/night-aerial.webp',
@@ -659,9 +659,9 @@ const TOP_TABS = [
 ]
 
 const ORDER_STATUS_TABS = [
-  { id: 'shipping', label: 'On Shipping' },
-  { id: 'arrived', label: 'Arrived' },
-  { id: 'canceled', label: 'Canceled' },
+  { id: 'shipping', label: 'Pending Confirmation' },
+  { id: 'arrived', label: 'Confirmed / Checked In' },
+  { id: 'canceled', label: 'Cancelled' },
 ]
 
 export default function UserPage() {
@@ -1092,7 +1092,7 @@ export default function UserPage() {
 
                           <div className="flex flex-wrap items-center gap-2">
                             <span className="rounded-full border border-neutral-200/80 bg-neutral-50 px-3.5 py-1.5 text-[0.72rem] font-medium text-neutral-500">
-                              Estimated arrival: {order.estimatedArrival}
+                              Check-in: {order.estimatedArrival}
                             </span>
                             <span
                               className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[0.72rem] font-semibold ${
@@ -1112,7 +1112,13 @@ export default function UserPage() {
                                       : 'bg-red-500'
                                 }`}
                               />
-                              {order.statusBadge}
+                              {order.statusBadge === 'On Deliver' || order.statusBadge === 'On Shipping'
+                                ? 'Pending Confirmation'
+                                : order.statusBadge === 'Arrived'
+                                  ? 'Confirmed / Checked In'
+                                  : order.statusBadge === 'Canceled'
+                                    ? 'Cancelled'
+                                    : order.statusBadge}
                             </span>
                           </div>
                         </div>
