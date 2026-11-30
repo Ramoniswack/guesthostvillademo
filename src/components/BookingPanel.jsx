@@ -63,7 +63,13 @@ export default function BookingPanel({
   const calendarOpen = controlledOpen !== undefined ? controlledOpen : localOpen
   const setCalendarOpen = setControlledOpen || setLocalOpen
 
+  const isDesktopHoverDevice = () =>
+    typeof window !== 'undefined' &&
+    window.innerWidth >= 1024 &&
+    window.matchMedia('(hover: hover) and (pointer: fine)').matches
+
   const openCalendarOnHover = () => {
+    if (!isDesktopHoverDevice()) return
     if (hoverCloseTimer.current) {
       clearTimeout(hoverCloseTimer.current)
       hoverCloseTimer.current = null
@@ -72,6 +78,7 @@ export default function BookingPanel({
   }
 
   const closeCalendarOnLeave = () => {
+    if (!isDesktopHoverDevice()) return
     if (hoverCloseTimer.current) clearTimeout(hoverCloseTimer.current)
     hoverCloseTimer.current = setTimeout(() => {
       setCalendarOpen(false)
@@ -209,23 +216,44 @@ export default function BookingPanel({
             <ChevronDown className={`h-4 w-4 shrink-0 text-forest/60 transition ${calendarOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
           </button>
 
-          {/* Hover calendar popover */}
-          <AnimatePresence initial={false}>
-            {calendarOpen && (
-              <motion.div
-                initial={{ opacity: 0, y: 6, scale: 0.98 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: 6, scale: 0.98 }}
-                transition={{ duration: 0.18, ease: [0.22, 0.61, 0.36, 1] }}
-                className="absolute inset-x-0 top-full z-30 pt-2"
-              >
-                <div className="rounded-2xl border border-forest/20 bg-white p-3 shadow-[0_22px_50px_rgba(20,45,33,0.18)]">
-                  <DateRangePicker checkIn={checkIn} checkOut={checkOut} onChange={onDates} blocked={blocked} maxNights={maxNights} />
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
+          {/* Desktop: Hover calendar popover (lg and up) */}
+          <div className="hidden lg:block">
+            <AnimatePresence initial={false}>
+              {calendarOpen && (
+                <motion.div
+                  initial={{ opacity: 0, y: 6, scale: 0.98 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: 6, scale: 0.98 }}
+                  transition={{ duration: 0.18, ease: [0.22, 0.61, 0.36, 1] }}
+                  className="absolute inset-x-0 top-full z-30 pt-2"
+                >
+                  <div className="rounded-2xl border border-forest/20 bg-white p-3 shadow-[0_22px_50px_rgba(20,45,33,0.18)]">
+                    <DateRangePicker checkIn={checkIn} checkOut={checkOut} onChange={onDates} blocked={blocked} maxNights={maxNights} />
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
         </div>
+      </div>
+
+      {/* Mobile / Tablet: Click-triggered inline dropdown menu (< lg) */}
+      <div className="lg:hidden">
+        <AnimatePresence initial={false}>
+          {calendarOpen && (
+            <motion.div
+              initial={{ height: 0, opacity: 0 }}
+              animate={{ height: 'auto', opacity: 1 }}
+              exit={{ height: 0, opacity: 0 }}
+              transition={{ duration: 0.24, ease: [0.22, 0.61, 0.36, 1] }}
+              className="overflow-hidden"
+            >
+              <div className="mt-2.5 rounded-xl border border-forest/15 bg-white p-2.5 shadow-soft sm:p-3">
+                <DateRangePicker checkIn={checkIn} checkOut={checkOut} onChange={onDates} blocked={blocked} maxNights={maxNights} />
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
 
       {/* Total row - show only after full date selection in calendar */}

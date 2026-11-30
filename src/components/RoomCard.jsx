@@ -1,5 +1,6 @@
 'use client'
 
+import { useState } from 'react'
 import Link from 'next/link'
 import { ArrowRight, Bath, BedDouble, Coffee, Mountain, Users, Wifi } from 'lucide-react'
 import { backendMediaUrl, useBackendData } from '../lib/backend.jsx'
@@ -19,6 +20,7 @@ export default function RoomCard({
   className = '',
 }) {
   const backend = useBackendData()
+  const [activeIcon, setActiveIcon] = useState(null)
   const customCardIcons = backend?.stays?.roomDetailSettings?.cardIcons
   const slug = room.slug || room.id
   const targetHref = href || `/rooms/${slug}`
@@ -84,23 +86,49 @@ export default function RoomCard({
             </div>
           </div>
 
-          {/* Bottom-right icons: readable on touch devices, expanding on desktop hover */}
+          {/* Bottom-right icons: mobile-responsive tap + desktop hover expansion */}
           {icons.length > 0 && (
-            <div className="absolute bottom-0 right-0 w-[78%] rounded-tl-[3rem] bg-white py-2.5 pl-8 pr-4 shadow-[0_-6px_24px_rgba(0,0,0,0.15)] sm:w-[72%] sm:py-3 sm:pl-10 sm:pr-5">
-              <ul className="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2" aria-label="Room features">
-                {icons.map(({ icon: Ico, label }) => (
-                  <li key={label} className="group/icon relative h-7 w-7 hover:z-10">
-                    <span
-                      aria-label={label}
-                      className="absolute right-0 top-0 inline-flex h-7 min-w-7 items-center justify-center overflow-hidden rounded-full border border-forest-dark/60 bg-white/90 px-[0.4rem] text-forest-dark transition-[background-color,border-color,color,box-shadow] duration-300 group-hover/icon:border-sun group-hover/icon:bg-sun group-hover/icon:shadow-md"
+            <div className="absolute bottom-0 right-0 max-w-[92%] rounded-tl-[2.25rem] bg-white py-2 pl-5 pr-3 shadow-[0_-6px_24px_rgba(0,0,0,0.15)] sm:w-[74%] sm:rounded-tl-[3rem] sm:py-3 sm:pl-9 sm:pr-5">
+              <ul
+                className="flex flex-wrap items-center justify-end gap-1.5 sm:justify-center sm:gap-2"
+                aria-label="Room features"
+              >
+                {icons.map(({ icon: Ico, label }) => {
+                  const isActive = activeIcon === label
+                  return (
+                    <li
+                      key={label}
+                      className={`group/icon relative h-7 w-7 ${isActive ? 'z-20' : 'hover:z-10'}`}
                     >
-                      <Ico className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                      <span className="max-w-0 overflow-hidden whitespace-nowrap text-[0.68rem] font-bold leading-none opacity-0 transition-[max-width,opacity,margin] duration-300 group-hover/icon:ml-1.5 group-hover/icon:mr-1 group-hover/icon:max-w-[12rem] group-hover/icon:opacity-100">
-                        {label}
-                      </span>
-                    </span>
-                  </li>
-                ))}
+                      <button
+                        type="button"
+                        aria-label={label}
+                        aria-expanded={isActive}
+                        onClick={(e) => {
+                          e.preventDefault()
+                          e.stopPropagation()
+                          setActiveIcon((prev) => (prev === label ? null : label))
+                        }}
+                        className={`absolute right-0 top-0 inline-flex h-7 min-w-7 items-center justify-center overflow-hidden rounded-full border px-[0.4rem] transition-[background-color,border-color,color,box-shadow] duration-300 ${
+                          isActive
+                            ? 'border-sun bg-sun text-forest-dark shadow-md'
+                            : 'border-forest-dark/60 bg-white/95 text-forest-dark group-hover/icon:border-sun group-hover/icon:bg-sun group-hover/icon:shadow-md'
+                        }`}
+                      >
+                        <Ico className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                        <span
+                          className={`overflow-hidden whitespace-nowrap text-[0.66rem] font-bold leading-none transition-[max-width,opacity,margin] duration-300 sm:text-[0.68rem] ${
+                            isActive
+                              ? 'ml-1.5 mr-1 max-w-[10.5rem] opacity-100 sm:max-w-[12rem]'
+                              : 'max-w-0 opacity-0 group-hover/icon:ml-1.5 group-hover/icon:mr-1 group-hover/icon:max-w-[10.5rem] group-hover/icon:opacity-100 sm:group-hover/icon:max-w-[12rem]'
+                          }`}
+                        >
+                          {label}
+                        </span>
+                      </button>
+                    </li>
+                  )
+                })}
               </ul>
             </div>
           )}
