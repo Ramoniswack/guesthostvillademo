@@ -2,9 +2,10 @@
 
 import { useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { CalendarDays, ChevronDown, Heart, Minus, Plus, Star, Wallet } from 'lucide-react'
+import { CalendarDays, ChevronDown, CreditCard, Heart, Minus, Plus, Star, Wallet } from 'lucide-react'
 import DateRangePicker from './DateRangePicker.jsx'
 import EsewaPaymentModal from './EsewaPaymentModal.jsx'
+import PaddlePaymentModal from './PaddlePaymentModal.jsx'
 import { plans, describePrice, formatNpr, stayMessage, MAP_ADD, rooms } from '../data/rooms.js'
 import { waLink } from '../data/site.js'
 import { addDays, blockedSetFor, fmtDate, nightsBetween, recordBookingInBackend, stayQuote } from '../lib/booking.js'
@@ -56,6 +57,7 @@ export default function BookingPanel({
   const [localOpen, setLocalOpen] = useState(false)
   const [groupOpen, setGroupOpen] = useState(false)
   const [esewaOpen, setEsewaOpen] = useState(false)
+  const [paddleOpen, setPaddleOpen] = useState(false)
   const hoverCloseTimer = useRef(null)
 
   const calendarOpen = controlledOpen !== undefined ? controlledOpen : localOpen
@@ -240,58 +242,62 @@ export default function BookingPanel({
         </div>
       )}
 
-      {/* Action buttons — Pay with eSewa is enabled only after selecting in calendar */}
+      {/* Action buttons — Pay with eSewa & Pay with Paddle enabled only after selecting in calendar */}
       <div className="mt-3 space-y-2">
         {!ask && (
-          <button
-            type="button"
-            disabled={!hasDates}
-            onClick={() => {
-              if (!hasDates) {
-                setCalendarOpen(true)
-                return
-              }
-              setCalendarOpen(false)
-              setEsewaOpen(true)
-            }}
-            className={`inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full px-4 text-sm font-bold transition ${
-              hasDates
-                ? 'bg-[#60BB46] text-white shadow-sm hover:bg-[#52a43b]'
-                : 'cursor-not-allowed border border-forest/15 bg-forest/10 text-forest/45'
-            }`}
-          >
-            <Wallet className="h-4 w-4" aria-hidden="true" />
-            <span>
-              {hasDates && quote
-                ? `Pay with eSewa · ${quote.kind === 'range' ? formatNpr(quote.min) : formatNpr(quote.total)}`
-                : checkIn
-                  ? 'Select check-out date to pay'
-                  : 'Select dates in calendar to pay'}
-            </span>
-          </button>
-        )}
+          <>
+            <button
+              type="button"
+              disabled={!hasDates}
+              onClick={() => {
+                if (!hasDates) {
+                  setCalendarOpen(true)
+                  return
+                }
+                setCalendarOpen(false)
+                setEsewaOpen(true)
+              }}
+              className={`inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full px-4 text-sm font-bold transition ${
+                hasDates
+                  ? 'bg-[#60BB46] text-white shadow-sm hover:bg-[#52a43b]'
+                  : 'cursor-not-allowed border border-forest/15 bg-forest/10 text-forest/45'
+              }`}
+            >
+              <Wallet className="h-4 w-4" aria-hidden="true" />
+              <span>
+                {hasDates && quote
+                  ? `Pay with eSewa · ${quote.kind === 'range' ? formatNpr(quote.min) : formatNpr(quote.total)}`
+                  : checkIn
+                    ? 'Select check-out date to pay'
+                    : 'Select dates in calendar to pay'}
+              </span>
+            </button>
 
-        {ask || hasDates ? (
-          <a
-            href={currentWhatsApp(stayMessage(room, { guests, plan, checkIn, checkOut }))}
-            onClick={() => {
-              setCalendarOpen(false)
-              recordBookingInBackend({ room, guests, plan, checkIn, checkOut })
-            }}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex min-h-[44px] w-full items-center justify-center rounded-full bg-sun px-4 text-sm font-semibold text-white transition hover:bg-sun-dark"
-          >
-            {ask ? 'Ask on WhatsApp' : 'Request on WhatsApp'}
-          </a>
-        ) : (
-          <button
-            type="button"
-            onClick={() => setCalendarOpen(true)}
-            className="inline-flex min-h-[44px] w-full items-center justify-center rounded-full bg-sun px-4 text-sm font-semibold text-white transition hover:bg-sun-dark"
-          >
-            {checkIn ? 'Pick check-out date' : 'Check availability'}
-          </button>
+            <button
+              type="button"
+              disabled={!hasDates}
+              onClick={() => {
+                if (!hasDates) {
+                  setCalendarOpen(true)
+                  return
+                }
+                setCalendarOpen(false)
+                setPaddleOpen(true)
+              }}
+              className={`inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full px-4 text-sm font-bold transition ${
+                hasDates
+                  ? 'bg-[#0e141b] text-white shadow-sm hover:bg-[#1e293b]'
+                  : 'cursor-not-allowed border border-forest/15 bg-forest/10 text-forest/45'
+              }`}
+            >
+              <CreditCard className="h-4 w-4 text-[#ffdd00]" aria-hidden="true" />
+              <span>
+                {hasDates && quote
+                  ? `Pay with Paddle · ${quote.kind === 'range' ? formatNpr(quote.min) : formatNpr(quote.total)}`
+                  : 'Pay with Paddle (Card)'}
+              </span>
+            </button>
+          </>
         )}
 
         {onEnquire && (
@@ -308,6 +314,18 @@ export default function BookingPanel({
       <EsewaPaymentModal
         open={esewaOpen}
         onClose={() => setEsewaOpen(false)}
+        room={room}
+        guests={guests}
+        plan={plan}
+        checkIn={checkIn}
+        checkOut={checkOut}
+        nights={nights}
+        amount={quote ? (quote.kind === 'range' ? quote.min : quote.total) : room.price || 3500}
+      />
+
+      <PaddlePaymentModal
+        open={paddleOpen}
+        onClose={() => setPaddleOpen(false)}
         room={room}
         guests={guests}
         plan={plan}

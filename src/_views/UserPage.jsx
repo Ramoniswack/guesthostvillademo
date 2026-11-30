@@ -1705,6 +1705,14 @@ export default function UserPage() {
                   <span className="text-neutral-400">Destination</span>
                   <span className="font-semibold text-neutral-900">{selectedOrder.to}</span>
                 </div>
+                {selectedOrder.paddle_transaction_id && (
+                  <div className="flex justify-between">
+                    <span className="text-neutral-400">Paddle Transaction ID</span>
+                    <span className="font-mono font-bold text-neutral-900">
+                      {selectedOrder.paddle_transaction_id}
+                    </span>
+                  </div>
+                )}
                 {selectedOrder.esewa_booking_id && (
                   <>
                     <div className="flex justify-between">
