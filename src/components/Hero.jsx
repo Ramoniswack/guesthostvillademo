@@ -81,7 +81,7 @@ export default function Hero() {
       className="relative isolate flex min-h-[calc(100svh-3.5rem)] cursor-grab items-end overflow-hidden bg-forest-dark active:cursor-grabbing md:min-h-[100svh]">
       <AnimatePresence initial={false}>
         {currentMedia.type === 'video' ? (
-          <motion.video ref={videoRef} key={currentMedia.src} src={backendMediaUrl(currentMedia.src)} poster={backendMediaUrl(currentMedia.poster)} autoPlay={!shouldReduceMotion} muted playsInline preload="auto" onEnded={nextSlide} initial={{ opacity: 0, scale: 1.03 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} transition={{ duration: shouldReduceMotion ? 0 : 0.8, ease: 'easeInOut' }} className="absolute inset-0 -z-20 h-full w-full object-cover" style={{ objectPosition: currentMedia.position }} />
+          <motion.video ref={videoRef} key={currentMedia.src} src={backendMediaUrl(currentMedia.src)} poster={backendMediaUrl(currentMedia.poster)} autoPlay={!shouldReduceMotion} muted playsInline preload="metadata" onEnded={nextSlide} initial={{ opacity: 0, scale: 1.03 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} transition={{ duration: shouldReduceMotion ? 0 : 0.8, ease: 'easeInOut' }} className="absolute inset-0 -z-20 h-full w-full object-cover" style={{ objectPosition: currentMedia.position }} />
         ) : (
           <motion.img key={currentMedia.src} src={backendMediaUrl(currentMedia.src)} alt="" aria-hidden="true" fetchPriority="high" initial={{ opacity: 0, scale: 1.03 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} transition={{ duration: shouldReduceMotion ? 0 : 0.8, ease: 'easeInOut' }} className="absolute inset-0 -z-20 h-full w-full object-cover" style={{ objectPosition: currentMedia.position }} />
         )}
@@ -145,8 +145,8 @@ export default function Hero() {
               initial={{ y: '0%' }}
               animate={{ y: '100%' }}
               transition={{
-                duration: 0.85,
-                delay: 0.08 + i * 0.07,
+                duration: 0.55,
+                delay: 0.02 + i * 0.04,
                 ease: [0.76, 0, 0.24, 1],
               }}
               onAnimationComplete={i === CURTAIN_COLS - 1 ? () => setIntroDone(true) : undefined}

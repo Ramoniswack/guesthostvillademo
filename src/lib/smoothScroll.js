@@ -8,7 +8,7 @@ export function initSmoothScroll() {
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return () => {}
 
   lenis = new Lenis({
-    duration: 1.15,
+    duration: 0.8,
     easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)), // gentle expo-out
     smoothWheel: true, // touch devices keep their native, fast-feeling scroll
   })
@@ -27,7 +27,7 @@ export function initSmoothScroll() {
     const target = document.querySelector(a.getAttribute('href'))
     if (!target) return
     e.preventDefault()
-    lenis.scrollTo(target, { duration: 1.4 })
+    lenis.scrollTo(target, { duration: 0.85 })
   }
   document.addEventListener('click', onClick)
 
@@ -46,7 +46,12 @@ export function lockScroll(locked) {
 }
 
 /** Jump to the top of the page (used on route changes). */
-export function scrollToTop() {
-  if (lenis) lenis.scrollTo(0, { immediate: true, force: true })
-  else window.scrollTo(0, 0)
+export function scrollToTop({ immediate = true } = {}) {
+  if (lenis) {
+    lenis.scrollTo(0, { immediate, force: true })
+  } else if (immediate) {
+    window.scrollTo(0, 0)
+  } else {
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
 }

@@ -6,17 +6,23 @@ import { usePathname } from 'next/navigation'
 import { User } from 'lucide-react'
 import Icon from './Icons.jsx'
 import { lockScroll } from '../lib/smoothScroll.js'
-import { directionsLink, navLinks, site, telLink, waLink } from '../data/site.js'
-import { backendMediaUrl, backendWhatsAppLink, useBackendData } from '../lib/backend.jsx'
+import { directionsLink, navLinks, site, telLink } from '../data/site.js'
+import { backendMediaUrl, useBackendData } from '../lib/backend.jsx'
 
 function usePastHero() {
   const [past, setPast] = useState(false)
   const pathname = usePathname()
 
   useEffect(() => {
+    let frame = null
     const check = () => {
-      const hero = document.querySelector('[data-hero]')
-      setPast(window.scrollY > (hero ? hero.offsetHeight - 84 : 36))
+      if (frame !== null) return
+      frame = requestAnimationFrame(() => {
+        frame = null
+        const hero = document.querySelector('[data-hero]')
+        const next = window.scrollY > (hero ? hero.offsetHeight - 84 : 36)
+        setPast((previous) => previous === next ? previous : next)
+      })
     }
     check()
     window.addEventListener('scroll', check, { passive: true })
@@ -24,6 +30,7 @@ function usePastHero() {
     return () => {
       window.removeEventListener('scroll', check)
       window.removeEventListener('resize', check)
+      if (frame !== null) cancelAnimationFrame(frame)
     }
   }, [pathname])
 
@@ -57,16 +64,16 @@ export default function Navbar() {
   const backend = useBackendData()
   const currentSite = backend?.site ?? site
   const allNavLinks = backend?.navLinks ?? navLinks
-  const currentNavLinks = allNavLinks.filter((link) => link.showInHeader !== false)
+  const currentNavLinks = allNavLinks.some((link) => link.to === '/gallery')
+    ? allNavLinks.filter((link) => link.showInHeader !== false)
+    : [...allNavLinks, navLinks.find((link) => link.to === '/gallery')].filter((link) => link.showInHeader !== false)
   const currentTelLink = currentSite.phoneTel ? `tel:${currentSite.phoneTel}` : telLink
   const currentDirectionsLink = currentSite.directionsLink ?? directionsLink
-  const ctaText = currentSite.navbarCtaWhatsappText || "Hello G'Host Villa! I'd like to book a stay."
   const ctaLabel = currentSite.navbarCtaLabel || 'Book a stay'
-  const bookingLink = backendWhatsAppLink(currentSite, ctaText) ?? waLink(ctaText)
   const [open, setOpen] = useState(false)
   const [hideOnRoomsScroll, setHideOnRoomsScroll] = useState(false)
   const pathname = usePathname()
-  const solid = usePastHero() || ['/rooms', '/about', '/packages', '/menu', '/faq', '/jobs', '/user'].some((p) => pathname.startsWith(p))
+  const solid = usePastHero() || ['/rooms', '/gallery', '/about', '/packages', '/menu', '/faq', '/jobs', '/user'].some((p) => pathname.startsWith(p))
   const text = solid ? 'text-forest' : 'text-white'
 
   useEffect(() => setOpen(false), [pathname])
@@ -76,10 +83,21 @@ export default function Navbar() {
       setHideOnRoomsScroll(false)
       return undefined
     }
-    const onScroll = () => setHideOnRoomsScroll(window.scrollY > 36)
+    let frame = null
+    const onScroll = () => {
+      if (frame !== null) return
+      frame = requestAnimationFrame(() => {
+        frame = null
+        const next = window.scrollY > 36
+        setHideOnRoomsScroll((previous) => previous === next ? previous : next)
+      })
+    }
     onScroll()
     window.addEventListener('scroll', onScroll, { passive: true })
-    return () => window.removeEventListener('scroll', onScroll)
+    return () => {
+      window.removeEventListener('scroll', onScroll)
+      if (frame !== null) cancelAnimationFrame(frame)
+    }
   }, [pathname])
 
   useEffect(() => {
@@ -169,14 +187,13 @@ export default function Navbar() {
               ))}
             </nav>
             <div className="grid gap-2.5 border-t border-forest/10 bg-forest/[0.02] p-5">
-              <a
-                href={bookingLink}
-                target="_blank"
-                rel="noopener noreferrer"
+              <Link
+                href="/rooms"
+                onClick={() => setOpen(false)}
                 className="flex min-h-11 items-center justify-center rounded-full bg-sun px-5 text-xs font-bold uppercase tracking-[0.14em] text-white transition hover:bg-sun-dark"
               >
                 {ctaLabel}
-              </a>
+              </Link>
               <div className="grid grid-cols-2 gap-2">
                 <a
                   href={currentTelLink}
@@ -207,15 +224,14 @@ export function MobileBar() {
   const backend = useBackendData()
   const currentSite = backend?.site ?? site
   const currentTelLink = currentSite.phoneTel ? `tel:${currentSite.phoneTel}` : telLink
-  const bookingLink = backendWhatsAppLink(currentSite) ?? waLink()
   return (
     <div className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-2 gap-px bg-forest/20 pb-[env(safe-area-inset-bottom)] md:hidden" aria-label="Quick contact">
       <a href={currentTelLink} className="flex min-h-14 items-center justify-center gap-2 bg-white text-xs font-bold uppercase tracking-[0.12em] text-forest">
         <Icon name="phone" className="h-4 w-4" /> Call
       </a>
-      <a href={bookingLink} target="_blank" rel="noopener noreferrer" className="flex min-h-14 items-center justify-center gap-2 bg-forest text-xs font-bold uppercase tracking-[0.12em] text-cream">
-        <Icon name="chat" className="h-4 w-4" /> Book a stay
-      </a>
+      <Link href="/rooms" className="flex min-h-14 items-center justify-center gap-2 bg-forest text-xs font-bold uppercase tracking-[0.12em] text-cream">
+        <Icon name="bed" className="h-4 w-4" /> Book a stay
+      </Link>
     </div>
   )
 }

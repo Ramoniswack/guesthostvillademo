@@ -1,25 +1,23 @@
 'use client'
 
 import { lucideByName } from '../lib/lucideByName'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import Link from 'next/link'
-import { AnimatePresence, motion } from 'framer-motion'
 import {
-  ArrowRight, Bath, BedDouble, Car, Check, CheckCircle2, Clock, Coffee, MapPin, MessageCircle, ShieldCheck, Star, Users, Utensils, Wifi,
+  ArrowRight, Bath, BedDouble, Car, Check, CheckCircle2, Clock, Coffee, Flame, MapPin, MessageCircle, ShieldCheck, Star, Utensils, Wifi,
 } from 'lucide-react'
 import { faqs } from '../data/faq.js'
-import { buildingLabel, describePrice, rooms } from '../data/rooms.js'
+import { rooms } from '../data/rooms.js'
 import { reviews } from '../data/reviews.js'
-import { directionsLink, mapEmbed, site, stats, waLink } from '../data/site.js'
+import { directionsLink, mapEmbed, site, stats } from '../data/site.js'
 import { gallery } from '../data/gallery.js'
 import CtaBanner from './CtaBanner.jsx'
-import KineticNumber from './KineticNumber.jsx'
 import RoomCard from './RoomCard.jsx'
 import { Button, Reveal, StaggerGrid, StaggerItem } from './ui.jsx'
-import { backendMediaUrl, backendWhatsAppLink, useBackendData } from '../lib/backend.jsx'
+import { backendMediaUrl, useBackendData } from '../lib/backend.jsx'
 
 const trustBadges = [
-  { name: 'Google', detail: '4.5★ · 379+ reviews', href: site.social.tripadvisor },
+  { name: 'Google', detail: `${site.reviewRating}★ · ${site.reviewCountLabel} reviews`, href: site.social.tripadvisor },
   { name: 'eSewa Hotels', detail: 'Verified listing', href: site.social.esewa },
   { name: 'MakeMyTrip', detail: 'Listed partner', href: site.social.makemytrip },
 ]
@@ -46,13 +44,6 @@ const stayIds = [
   'suite',
   'pyramid-dome-house',
   'whole-villa',
-]
-
-const stayFilters = [
-  { id: 'all', label: 'All stays' },
-  { id: 'couples', label: 'Couples (1–4)' },
-  { id: 'groups', label: 'Groups (4–8)' },
-  { id: 'estate', label: 'Whole Estate (8–24)' },
 ]
 
 const pillars = [
@@ -85,6 +76,47 @@ const pillars = [
   },
 ]
 
+const facilities = [
+  {
+    icon: BedDouble,
+    title: 'Rooms & private stays',
+    text: 'Choose a room, villa floor or a private group stay, with options for couples and larger gatherings.',
+    image: '/images/room-couple.webp',
+    imageAlt: 'Guest room with a double bed at G’Host Villa',
+    href: '/rooms',
+    link: 'Explore rooms',
+  },
+  {
+    icon: Flame,
+    title: 'Outdoor BBQ',
+    text: 'Gather around the outdoor BBQ fireplace in the garden for a relaxed group meal.',
+    image: '/images/garden.webp',
+    imageAlt: 'Garden lawns at G’Host Villa, where the outdoor BBQ fireplace is set up',
+    href: '/packages',
+    link: 'Explore group stays',
+    featured: true,
+  },
+  {
+    icon: Flame,
+    title: 'Evening bonfire',
+    text: 'Bonfire setups can be arranged for group stays, celebrations and private events.',
+    image: '/images/night-aerial.webp',
+    imageAlt: 'G’Host Villa lit up in the evening above Pokhara',
+    href: '/packages',
+    link: 'Plan a gathering',
+    featured: true,
+  },
+  {
+    icon: Utensils,
+    title: 'Pyramid restro & bar',
+    text: 'Enjoy breakfast, Nepali and Newari dishes, and drinks at the on-site pyramid restaurant and bar.',
+    image: '/images/pyramid.webp',
+    imageAlt: 'The pyramid-roof restaurant building at G’Host Villa',
+    href: '/menu',
+    link: 'See the menu',
+  },
+]
+
 export default function HomeEditorial() {
   const backend = useBackendData()
   const editorial = backend?.home?.editorial
@@ -103,7 +135,6 @@ export default function HomeEditorial() {
         icon: lucideByName(item.icon, [Wifi, Bath, Car, Coffee, Clock, Utensils][index] ?? CheckCircle2),
       }))
     : amenities
-  const currentStayFilters = backend?.home?.stayFilters?.length ? backend.home.stayFilters : stayFilters
   const currentPillars = backend?.home?.pillars?.length ? backend.home.pillars : pillars
   const currentGallery = backend?.home?.gallery?.length
     ? backend.home.gallery
@@ -114,108 +145,38 @@ export default function HomeEditorial() {
   const featuredStayIds = editorial?.stays?.featuredStayIds?.length
     ? editorial.stays.featuredStayIds
     : stayIds
-  const currentWhatsApp = (message) => backendWhatsAppLink(currentSite, message) ?? waLink(message)
   const currentDirectionsLink = currentSite.directionsLink ?? directionsLink
   const currentMapEmbed = currentSite.mapEmbed ?? mapEmbed
-  const [stayTab, setStayTab] = useState('all')
-  const [activeGallery, setActiveGallery] = useState(null)
-  const [reviewIndex, setReviewIndex] = useState(0)
-  const galleryCloseRef = useRef(null)
-  const galleryTriggerRef = useRef(null)
+  const showcaseVideoRef = useRef(null)
 
   const allFeaturedStays = useMemo(() => {
     const availableRooms = backendRooms?.length ? backendRooms : rooms
     return featuredStayIds.map((id) => availableRooms.find((room) => room.id === id)).filter(Boolean)
   }, [backendRooms, featuredStayIds])
-  const visibleStays = useMemo(() => {
-    const filter = currentStayFilters.find((item) => item.id === stayTab)
-    if (filter?.roomIds?.length) return allFeaturedStays.filter((room) => filter.roomIds.includes(room.id))
-    if (stayTab === 'couples') return allFeaturedStays.filter((r) => ['mountain-view-room', 'city-view-room', 'suite'].includes(r.id))
-    if (stayTab === 'groups') return allFeaturedStays.filter((r) => ['pyramid-dome-house', 'villa-top-floor'].includes(r.id))
-    if (stayTab === 'estate') return allFeaturedStays.filter((r) => ['villa-top-floor', 'whole-villa'].includes(r.id))
-    return allFeaturedStays
-  }, [allFeaturedStays, currentStayFilters, stayTab])
-
-  const quote = currentReviews[reviewIndex] ?? currentReviews[0]
-  const changeReview = (direction) =>
-    setReviewIndex((index) => (index + direction + currentReviews.length) % currentReviews.length)
-
   useEffect(() => {
-    if (reviewIndex >= currentReviews.length) setReviewIndex(0)
-  }, [currentReviews.length, reviewIndex])
+    const video = showcaseVideoRef.current
+    if (!video || !('IntersectionObserver' in window)) return undefined
 
-  useEffect(() => {
-    if (!activeGallery) return undefined
-    const previousOverflow = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    galleryCloseRef.current?.focus()
-    const handleKeyDown = (event) => {
-      if (event.key === 'Escape') setActiveGallery(null)
-      if (event.key === 'Tab') {
-        event.preventDefault()
-        galleryCloseRef.current?.focus()
-      }
+    let isVisible = false
+    const syncPlayback = () => {
+      if (isVisible && !document.hidden) video.play().catch(() => {})
+      else video.pause()
     }
-    document.addEventListener('keydown', handleKeyDown)
+    const observer = new IntersectionObserver(([entry]) => {
+      isVisible = entry.isIntersecting
+      syncPlayback()
+    }, { threshold: 0.1 })
+    observer.observe(video)
+    document.addEventListener('visibilitychange', syncPlayback)
     return () => {
-      document.body.style.overflow = previousOverflow
-      document.removeEventListener('keydown', handleKeyDown)
-      galleryTriggerRef.current?.focus()
+      observer.disconnect()
+      document.removeEventListener('visibilitychange', syncPlayback)
+      video.pause()
     }
-  }, [activeGallery])
+  }, [])
 
   return (
     <div className="bg-white">
-      {/* 1 · Stats & Verified Partners Strip */}
-      <section className="border-b border-forest/10 bg-white py-8 md:py-10">
-        <div className="wrap">
-          <div className="grid grid-cols-2 md:grid-cols-4">
-            {currentStats.map((stat, index) => (
-              <div
-                key={stat.label}
-                className={`px-4 py-4 text-center first:pl-0 last:pr-0 md:px-6 ${
-                  index % 2 === 1 ? 'border-l border-forest/10' : ''
-                } ${index >= 2 ? 'border-t border-forest/10 md:border-t-0' : ''} ${
-                  index > 0 ? 'md:border-l md:border-forest/10' : ''
-                }`}
-              >
-                <p className="font-display text-3xl font-semibold leading-none tracking-[-0.04em] text-forest sm:text-4xl">
-                  <KineticNumber value={stat.value} suffix={stat.suffix} />
-                </p>
-                <p className="mx-auto mt-2.5 max-w-36 text-xs font-semibold leading-snug text-forest/65">
-                  {stat.label}
-                </p>
-              </div>
-            ))}
-          </div>
-
-          <div className="mt-6 flex flex-wrap items-center justify-center gap-3 border-t border-forest/10 pt-6">
-            {currentTrustBadges.map((badge, idx) => {
-              const BadgeIcon = badge.icon ? lucideByName(badge.icon, idx === 0 ? Star : CheckCircle2) : null
-              return (
-                <a
-                  key={badge.name || idx}
-                  href={badge.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 rounded-full border border-forest/15 bg-white px-4 py-2 text-xs font-semibold text-forest shadow-sm transition hover:border-forest/40"
-                >
-                  {BadgeIcon ? (
-                    <BadgeIcon className="h-3.5 w-3.5 shrink-0 text-leaf" aria-hidden="true" />
-                  ) : idx === 0 ? (
-                    <span className="text-sun-text">★</span>
-                  ) : (
-                    <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-leaf" aria-hidden="true" />
-                  )}
-                  <span>{badge.name}</span>
-                  {badge.detail && <span className="text-forest/50">· {badge.detail}</span>}
-                </a>
-              )
-            })}
-          </div>
-        </div>
-      </section>
-
       {/* 2 · Editorial Intro: Stay, dine & gather (Collage Left, Content Right) */}
       <section className="bg-white section-y">
         <div className="wrap grid items-center gap-12 lg:grid-cols-[1.08fr_0.92fr] lg:gap-20">
@@ -234,10 +195,7 @@ export default function HomeEditorial() {
                   </div>
                   <div className="absolute left-0 top-0 rounded-2xl border border-forest/10 bg-white px-5 py-3.5 text-forest shadow-[0_16px_36px_rgba(20,41,29,0.14)] sm:px-6 sm:py-4">
                     <p className="font-display text-2xl font-bold leading-none sm:text-3xl">
-                      <KineticNumber
-                        value={Number(editorial?.intro?.badgeNumber) || 20}
-                        suffix={editorial?.intro?.badgeSuffix || 'm'}
-                      />
+                      {(Number(editorial?.intro?.badgeNumber) || 20)}{editorial?.intro?.badgeSuffix || 'm'}
                     </p>
                     <p className="mt-1.5 text-[0.62rem] font-bold uppercase tracking-[0.14em] text-forest/65">
                       {editorial?.intro?.badgeLabel || 'Above Lakeside'}
@@ -267,7 +225,7 @@ export default function HomeEditorial() {
                 </div>
                 <div className="absolute bottom-0 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-2xl border border-forest/10 bg-white px-6 py-3.5 text-center text-forest shadow-[0_16px_36px_rgba(20,41,29,0.14)] sm:px-8 sm:py-4">
                   <p className="font-display text-2xl font-bold leading-none sm:text-3xl">
-                    <KineticNumber value={24} suffix="+" />
+                    24 max
                   </p>
                   <p className="mt-1.5 text-[0.62rem] font-bold uppercase tracking-[0.14em] text-forest/65">
                     Guest Capacity
@@ -278,7 +236,7 @@ export default function HomeEditorial() {
           </Reveal>
 
           {/* Right: Left-Aligned Editorial Content Matching Reference Image */}
-          <Reveal delay={0.08} className="max-w-lg">
+          <Reveal className="max-w-lg">
             <span className="inline-flex items-center rounded-full border border-forest/30 px-4 py-1 text-[0.65rem] font-bold uppercase tracking-[0.16em] text-forest">
               {editorial?.intro?.eyebrow || 'A hilltop hideaway · Pokhara'}
             </span>
@@ -362,7 +320,59 @@ export default function HomeEditorial() {
         </div>
       </section>
 
-      {/* 4 · Stay, Dine & Gather Pillars + Group Buyout Card */}
+      <section aria-labelledby="facilities-title" className="border-t border-forest/10 bg-[#F8F9F6] section-y">
+        <div className="wrap">
+          <Reveal className="head-gap flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <p className="label">Facilities & experiences</p>
+              <h2 id="facilities-title" className="mt-2 font-display font-semibold text-forest type-section">
+                Make room for a little more.
+              </h2>
+            </div>
+            <p className="max-w-md text-sm leading-relaxed text-forest/70">
+              A comfortable stay, meals together and outdoor evenings—set among the gardens of Sarangkot.
+            </p>
+          </Reveal>
+
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {facilities.map((facility) => {
+              const FacilityIcon = facility.icon
+              return (
+                <Link
+                  key={facility.title}
+                  href={facility.href}
+                  className={`group overflow-hidden border bg-white transition-colors hover:border-forest/35 ${
+                    facility.featured ? 'border-sun/40' : 'border-forest/15'
+                  }`}
+                >
+                  <div className="relative aspect-[4/3] overflow-hidden bg-forest-dark">
+                    <img
+                      src={backendMediaUrl(facility.image)}
+                      alt={facility.imageAlt}
+                      loading="lazy"
+                      decoding="async"
+                      className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                    />
+                    <span className="absolute left-4 top-4 grid h-10 w-10 place-items-center bg-white/95 text-forest">
+                      <FacilityIcon className="h-5 w-5" aria-hidden="true" />
+                    </span>
+                  </div>
+                  <div className="p-5">
+                    <h3 className="font-display text-xl font-semibold text-forest">{facility.title}</h3>
+                    <p className="mt-2 min-h-[4.5rem] text-sm leading-relaxed text-forest/70">{facility.text}</p>
+                    <span className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-forest">
+                      {facility.link}
+                      <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" aria-hidden="true" />
+                    </span>
+                  </div>
+                </Link>
+              )
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* Stay, Dine & Gather */}
       <section className="border-t border-forest/10 bg-white section-y">
         <div className="wrap">
           <Reveal className="head-gap flex flex-wrap items-end justify-between gap-4">
@@ -426,16 +436,16 @@ export default function HomeEditorial() {
             <Button
               variant="outline"
               className="w-full sm:w-auto"
-              href={currentWhatsApp(editorial?.pillarsSection?.buyoutWhatsappText || "Hello G'Host Villa! I would like to enquire about a group booking or whole-villa stay.")}
+              href="/packages"
               arrow={false}
             >
-              {editorial?.pillarsSection?.buyoutCtaLabel || 'Ask about groups'}
+              {editorial?.pillarsSection?.buyoutCtaLabel || 'Explore group packages'}
             </Button>
           </Reveal>
         </div>
       </section>
 
-      {/* 5 · Inside G'Host Villa — 6-Photo Mosaic & Lightbox */}
+      {/* Homepage gallery preview */}
       <section className="bg-forest-dark py-16 text-white md:py-24">
         <div className="wrap">
           <Reveal className="head-gap flex flex-wrap items-end justify-between gap-4">
@@ -445,182 +455,60 @@ export default function HomeEditorial() {
                 {editorial?.gallerySection?.title || 'Inside G’Host Villa.'}
               </h2>
             </div>
-            <p className="text-sm text-white/65">{editorial?.gallerySection?.hint || 'Tap any photo to view it full screen.'}</p>
+            <Link href="/gallery" className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-white underline decoration-sun decoration-2 underline-offset-4 transition-colors hover:text-sun">
+              Explore gallery <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
           </Reveal>
 
           <div
-            aria-label="Villa gallery"
-            className="grid auto-rows-[150px] grid-cols-2 gap-3 sm:auto-rows-[190px] sm:gap-5 md:grid-cols-4"
+            aria-label="Selected property photographs"
+            className="grid auto-rows-[130px] grid-cols-2 gap-3 sm:auto-rows-[180px] sm:gap-4 md:auto-rows-[190px] md:grid-cols-4"
           >
-            {currentGallery.slice(0, 6).map((photo, index) => (
-              <motion.button
+            {currentGallery.slice(0, 4).map((photo, index) => (
+              <Link
                 key={photo.src}
-                type="button"
-                onClick={(event) => {
-                  galleryTriggerRef.current = event.currentTarget
-                  setActiveGallery(photo)
-                }}
-                whileHover={{ scale: 0.985 }}
-                className={`group relative overflow-hidden rounded-2xl text-left ${
-                  index === 0 ? 'row-span-2 md:row-span-3' : ''
-                } ${index === 1 ? 'md:row-span-2' : ''} ${index === 2 ? 'md:col-span-2' : ''} ${
-                  index === 3 ? 'row-span-2' : ''
-                }`}
+                href="/gallery"
+                aria-label={`View gallery: ${photo.alt}`}
+                className={`group relative overflow-hidden ${
+                  index === 0 ? 'col-span-2 row-span-2 md:col-span-2 md:row-span-2' : ''
+                } ${index === 3 ? 'col-span-2 md:col-span-1' : ''}`}
               >
                 <img
                   src={backendMediaUrl(photo.src)}
                   alt={photo.alt}
                   loading="lazy"
-                  className="h-full w-full object-cover transition duration-700 group-hover:scale-105 group-hover:opacity-80"
+                  decoding="async"
+                  className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
                 />
-                <span className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 transition duration-300 group-hover:opacity-100" aria-hidden="true" />
-                <span className="absolute inset-x-3 bottom-3 inline-flex translate-y-2 items-center gap-1.5 text-xs font-bold uppercase tracking-[0.14em] text-white opacity-0 transition duration-300 group-hover:translate-y-0 group-hover:opacity-100 sm:inset-x-5 sm:bottom-5">
-                  <span>View moment</span>
-                  <ArrowRight className="h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-x-1" aria-hidden="true" />
-                </span>
-              </motion.button>
+                <span className="absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-transparent opacity-70 transition-opacity group-hover:opacity-100" aria-hidden="true" />
+              </Link>
             ))}
           </div>
         </div>
       </section>
 
-      <AnimatePresence>
-        {activeGallery && (
-          <motion.div
-            className="fixed inset-0 z-50 grid place-items-center bg-forest-dark/95 p-5 backdrop-blur-sm"
-            role="dialog"
-            aria-modal="true"
-            aria-label="Expanded gallery image"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={() => setActiveGallery(null)}
-          >
-            <motion.div
-              initial={{ scale: 0.96 }}
-              animate={{ scale: 1 }}
-              exit={{ scale: 0.96 }}
-              className="relative max-h-[90svh] max-w-6xl"
-              onClick={(event) => event.stopPropagation()}
+      <section aria-label="Hilltop video" className="bg-white section-y">
+        <div className="wrap grid items-center gap-8 md:grid-cols-[0.7fr_1.3fr] md:gap-12">
+          <Reveal>
+            <p className="label">Take a breath</p>
+            <h2 className="font-display font-semibold text-forest type-section">
+              {editorial?.testimonialsSection?.videoCaption || 'A little more room to breathe'}
+            </h2>
+          </Reveal>
+          <Reveal className="relative min-h-[16rem] overflow-hidden bg-forest-dark sm:min-h-[24rem]">
+            <video
+              ref={showcaseVideoRef}
+              muted
+              playsInline
+              loop
+              preload="metadata"
+              poster={backendMediaUrl(editorial?.testimonialsSection?.videoPoster || '/images/day-aerial.webp')}
+              aria-hidden="true"
+              className="absolute inset-0 h-full w-full object-cover"
             >
-              <img
-                src={backendMediaUrl(activeGallery.src)}
-                alt={activeGallery.alt}
-                className="max-h-[82svh] w-auto max-w-full rounded-2xl object-contain"
-              />
-              <button
-                ref={galleryCloseRef}
-                type="button"
-                aria-label="Close gallery"
-                onClick={() => setActiveGallery(null)}
-                className="absolute right-3 top-3 grid h-11 w-11 place-items-center rounded-full bg-forest-dark/80 text-2xl text-white transition hover:bg-sun hover:text-forest-dark"
-              >
-                ×
-              </button>
-              <p className="mt-3 text-sm text-white/75">{activeGallery.alt}</p>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* 7 · Guest Testimonials & Hilltop Video Showcase */}
-      <section aria-label="Guest testimonials" className="bg-white section-y">
-        <div className="wrap">
-          <div className="grid gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:items-center lg:gap-16">
-            <Reveal className="flex min-h-[26rem] flex-col">
-              <p className="label">{editorial?.testimonialsSection?.eyebrow || 'Testimonials'}</p>
-              <h2 className="mt-2 font-display font-semibold text-forest type-section">
-                {editorial?.testimonialsSection?.title || 'What guests say.'}
-              </h2>
-              <span className="mt-6 block font-display text-6xl leading-none text-sun-text">“</span>
-              <AnimatePresence mode="wait">
-                <motion.div
-                  key={quote.name}
-                  initial={{ opacity: 0, y: 12 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -12 }}
-                  transition={{ duration: 0.3 }}
-                >
-                  <blockquote className="mt-2 max-w-xl font-display text-2xl leading-[1.14] tracking-[-0.03em] text-forest sm:text-3xl">
-                    {quote.text}
-                  </blockquote>
-                  <div className="mt-6 flex items-center gap-4">
-                    <span className="grid h-11 w-11 place-items-center rounded-full bg-sun font-display text-lg font-semibold text-forest-dark">
-                      {quote.name.charAt(0)}
-                    </span>
-                    <div>
-                      <p className="font-semibold text-forest">
-                        {quote.name}{' '}
-                        <span className="rounded-full border border-forest/15 px-2.5 py-0.5 text-[0.68rem] font-semibold text-forest/70">
-                          {quote.trip}
-                        </span>
-                      </p>
-                      <p className="mt-0.5 text-xs text-forest/60">
-                        {quote.country} · {quote.source} · {'★'.repeat(quote.rating)}
-                      </p>
-                    </div>
-                  </div>
-                </motion.div>
-              </AnimatePresence>
-              <div className="mt-auto flex gap-3 pt-8">
-                <button
-                  type="button"
-                  onClick={() => changeReview(-1)}
-                  aria-label="Previous testimonial"
-                  className="grid h-11 w-11 place-items-center rounded-full border border-forest/20 text-forest transition hover:bg-forest hover:text-white"
-                >
-                  ←
-                </button>
-                <button
-                  type="button"
-                  onClick={() => changeReview(1)}
-                  aria-label="Next testimonial"
-                  className="grid h-11 w-11 place-items-center rounded-full border border-forest/20 text-forest transition hover:bg-forest hover:text-white"
-                >
-                  →
-                </button>
-              </div>
-            </Reveal>
-
-            <Reveal delay={0.1} className="relative min-h-[24rem] overflow-hidden rounded-2xl bg-forest-dark sm:min-h-[28rem]">
-              <video
-                autoPlay
-                muted
-                playsInline
-                loop
-                preload="metadata"
-                poster={backendMediaUrl(editorial?.testimonialsSection?.videoPoster || '/images/day-aerial.webp')}
-                className="absolute inset-0 h-full w-full object-cover"
-              >
-                <source src={backendMediaUrl(editorial?.testimonialsSection?.videoSrc || '/videos/stock-hero.mp4')} type="video/mp4" />
-              </video>
-              <div className="absolute inset-0 bg-forest-dark/20" />
-              <div className="absolute inset-x-5 bottom-5 flex items-center justify-between gap-4 text-white sm:inset-x-7 sm:bottom-7">
-                <p className="text-xs font-bold uppercase tracking-[0.15em]">{editorial?.testimonialsSection?.videoCaption || 'A little more room to breathe'}</p>
-                <span className="grid h-11 w-11 place-items-center rounded-full border border-white/60 bg-white/90 text-forest" aria-hidden="true">
-                  ▶
-                </span>
-              </div>
-            </Reveal>
-          </div>
-
-          <StaggerGrid className="mt-10 grid gap-5 md:grid-cols-3">
-            {currentReviews.slice(0, 3).map((r) => (
-              <StaggerItem key={r.name} className="h-full">
-                <blockquote className="flex h-full flex-col rounded-2xl border border-forest/15 bg-white p-5 shadow-soft">
-                  <div className="flex items-center gap-1 text-sun">
-                    {Array.from({ length: r.rating }, (_, i) => (
-                      <Star key={i} className="h-3.5 w-3.5 fill-sun" aria-hidden="true" />
-                    ))}
-                  </div>
-                  <p className="mt-3 flex-1 text-sm leading-relaxed text-forest/80">“{r.short}”</p>
-                  <footer className="mt-4 border-t border-forest/10 pt-3 text-xs font-semibold text-forest">
-                    {r.name} <span className="font-normal text-forest/55">· {r.country}</span>
-                  </footer>
-                </blockquote>
-              </StaggerItem>
-            ))}
-          </StaggerGrid>
+              <source src={backendMediaUrl(editorial?.testimonialsSection?.videoSrc || '/videos/stock-hero.mp4')} type="video/mp4" />
+            </video>
+          </Reveal>
         </div>
       </section>
 
@@ -655,28 +543,17 @@ export default function HomeEditorial() {
               />
             </div>
 
-            <div className="mt-5 grid gap-3 sm:grid-cols-2">
-              <Button href={currentDirectionsLink} variant="solid" arrow={false} className="w-full">
+            <div className="mt-5">
+              <Button href={currentDirectionsLink} variant="solid" arrow={false}>
                 <span className="inline-flex items-center gap-2">
                   <MapPin className="h-4 w-4 shrink-0" aria-hidden="true" />
                   <span>Get Directions</span>
                 </span>
               </Button>
-              <Button
-                href={currentWhatsApp("Hello G'Host Villa! Could you share directions to the villa?")}
-                variant="outline"
-                arrow={false}
-                className="w-full"
-              >
-                <span className="inline-flex items-center gap-2">
-                  <MessageCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  <span>Ask on WhatsApp</span>
-                </span>
-              </Button>
             </div>
           </Reveal>
 
-          <Reveal delay={0.08}>
+          <Reveal>
             <p className="label">{editorial?.locationSection?.faqEyebrow || 'FAQ'}</p>
             <h2 className="mt-2 font-display font-semibold text-forest type-section">
               {editorial?.locationSection?.faqTitle || 'Quick answers.'}
@@ -705,6 +582,89 @@ export default function HomeEditorial() {
         </div>
 
         <CtaBanner />
+      </section>
+
+      <section aria-label="Guest ratings and reviews" className="border-t border-forest/10 bg-[#F8F9F6] section-y">
+        <div className="wrap">
+          <Reveal className="mb-8 grid gap-8 lg:grid-cols-[0.8fr_1.2fr] lg:items-center lg:gap-12">
+            <div>
+              <p className="label">{editorial?.testimonialsSection?.eyebrow || 'Guest reviews'}</p>
+              <h2 className="mt-2 font-display font-semibold text-forest type-section">
+                {editorial?.testimonialsSection?.title || 'What guests say.'}
+              </h2>
+            </div>
+            <div className="grid gap-6 sm:grid-cols-[auto_1fr] sm:items-center sm:gap-8">
+              <div className="flex items-center gap-4">
+                <Star className="h-10 w-10 shrink-0 fill-sun text-sun" aria-hidden="true" />
+                <div>
+                  <p className="font-display text-4xl font-semibold leading-none text-forest">
+                    {currentSite.reviewRating ?? 4.5}<span className="text-xl text-forest/55"> / 5</span>
+                  </p>
+                  <p className="mt-2 text-sm text-forest/70">{currentSite.reviewCountLabel || '379+'} Google reviews</p>
+                </div>
+              </div>
+              <div className="grid grid-cols-3 border-y border-forest/15 py-4 sm:border-y-0 sm:border-l sm:py-0 sm:pl-7">
+                {currentStats.filter((stat) => !/google|review/i.test(stat.label)).map((stat, index) => (
+                  <div key={stat.label} className={`${index > 0 ? 'border-l border-forest/15 pl-3 sm:pl-5' : 'pr-3 sm:pr-5'}`}>
+                    <p className="font-display text-xl font-semibold leading-none text-forest sm:text-2xl">
+                      {typeof stat.value === 'number' ? stat.value.toLocaleString('en-US') : stat.value}{stat.suffix}
+                    </p>
+                    <p className="mt-2 text-[0.68rem] font-semibold leading-snug text-forest/65 sm:text-xs">{stat.label}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </Reveal>
+
+          <StaggerGrid className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {currentReviews.map((review) => (
+              <StaggerItem key={review.name} className="h-full">
+                <blockquote className="flex h-full flex-col border border-forest/15 bg-white p-5">
+                  <div className="flex items-center gap-1 text-sun" role="img" aria-label={`${review.rating} out of 5 stars`}>
+                    {Array.from({ length: review.rating }, (_, index) => (
+                      <Star key={index} className="h-4 w-4 fill-current" aria-hidden="true" />
+                    ))}
+                  </div>
+                  <p className="mt-4 flex-1 text-sm leading-relaxed text-forest/80">“{review.text}”</p>
+                  <footer className="mt-5 border-t border-forest/10 pt-3">
+                    <p className="text-sm font-semibold text-forest">{review.name}</p>
+                    <p className="mt-1 text-xs text-forest/60">{review.trip} · {review.country}</p>
+                    <p className="mt-1 text-xs text-forest/55">{review.source}</p>
+                  </footer>
+                </blockquote>
+              </StaggerItem>
+            ))}
+          </StaggerGrid>
+
+          <div className="mt-7 flex flex-wrap items-center justify-between gap-4 border-t border-forest/15 pt-5">
+            <a
+              href={currentSite.social?.tripadvisor || site.social.tripadvisor}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 text-sm font-semibold text-forest underline decoration-sun decoration-2 underline-offset-4"
+            >
+              Read Google reviews <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </a>
+            <div className="flex flex-wrap gap-3">
+              {currentTrustBadges.filter((badge) => badge.name?.toLowerCase() !== 'google').map((badge, index) => {
+                const BadgeIcon = badge.icon ? lucideByName(badge.icon, CheckCircle2) : CheckCircle2
+                return (
+                  <a
+                    key={badge.name || index}
+                    href={badge.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-2 border border-forest/15 bg-white px-3 py-2 text-xs font-semibold text-forest/75 transition-colors hover:border-forest/35"
+                  >
+                    <BadgeIcon className="h-3.5 w-3.5 text-leaf" aria-hidden="true" />
+                    {badge.name}
+                    {badge.detail && <span className="text-forest/50">· {badge.detail}</span>}
+                  </a>
+                )
+              })}
+            </div>
+          </div>
+        </div>
       </section>
     </div>
   )

@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react'
 import { usePathname } from 'next/navigation'
-import { motion, MotionConfig, useScroll, useSpring } from 'framer-motion'
+import { motion, MotionConfig, useScroll } from 'framer-motion'
 import { initSmoothScroll, scrollToTop } from '../lib/smoothScroll.js'
 import { BackendProvider } from '../lib/backend.jsx'
 import Navbar, { MobileBar } from './Navbar.jsx'
@@ -19,12 +19,11 @@ function ScrollToTop() {
 /** Thin progress bar at the top edge showing scroll position on every page. */
 function ScrollProgress() {
   const { scrollYProgress } = useScroll()
-  const scaleX = useSpring(scrollYProgress, { stiffness: 220, damping: 32, restDelta: 0.001 })
   return (
     <motion.div
       aria-hidden="true"
       className="pointer-events-none fixed inset-x-0 top-0 z-50 h-[2.5px] origin-left bg-sun"
-      style={{ scaleX }}
+      style={{ scaleX: scrollYProgress }}
     />
   )
 }
@@ -43,9 +42,9 @@ export default function Providers({ children }) {
         <main>
           <motion.div
             key={pathname}
-            initial={{ opacity: 0, y: 10 }}
+            initial={{ opacity: 0, y: 4 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.35, ease: [0.22, 0.61, 0.36, 1] }}
+            transition={{ duration: 0.2, ease: [0.22, 0.61, 0.36, 1] }}
           >
             {children}
           </motion.div>

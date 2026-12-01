@@ -16,6 +16,8 @@ export const site = {
   address: 'Sarangkot Road, Pokhara 33700, Nepal',
   locationNote: '20 minutes from Lakeside & central Pokhara',
   hours: 'Open daily · 7:00 AM – 10:00 PM',
+  reviewRating: 4.5,
+  reviewCountLabel: '379+',
 
   // Google Maps location query
   mapsQuery: "The G'Host villa restro and bar pokhara",
@@ -43,6 +45,7 @@ export const mapEmbed = `https://www.google.com/maps?q=${encodeURIComponent(site
 // Main navigation: each item is its own page
 export const navLinks = [
   { to: '/rooms', label: 'Rooms' },
+  { to: '/gallery', label: 'Gallery' },
   { to: '/packages', label: 'Packages' },
   { to: '/menu', label: 'Menu' },
   { to: '/about', label: 'About' },

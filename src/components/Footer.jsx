@@ -1,10 +1,9 @@
 'use client'
 
 import Link from 'next/link'
-import { Phone, MessageCircle } from 'lucide-react'
 import Icon from './Icons.jsx'
-import { altTelLink, directionsLink, navLinks, site, telLink, waLink } from '../data/site.js'
-import { backendMediaUrl, backendWhatsAppLink, useBackendData } from '../lib/backend.jsx'
+import { altTelLink, directionsLink, navLinks, site, telLink } from '../data/site.js'
+import { backendMediaUrl, useBackendData } from '../lib/backend.jsx'
 
 const wordmarkLetters = [..."G'HOST VILLA"]
 
@@ -13,11 +12,12 @@ export default function Footer() {
   const currentSite = backend?.site ?? site
   const footer = backend?.footer ?? {}
   const allNavLinks = backend?.navLinks ?? navLinks
-  const currentNavLinks = allNavLinks.filter((link) => link.showInFooter !== false)
+  const currentNavLinks = allNavLinks.some((link) => link.to === '/gallery')
+    ? allNavLinks.filter((link) => link.showInFooter !== false)
+    : [...allNavLinks, navLinks.find((link) => link.to === '/gallery')].filter((link) => link.showInFooter !== false)
   const currentTelLink = currentSite.phoneTel ? `tel:${currentSite.phoneTel}` : telLink
   const currentAltTelLink = currentSite.altPhoneTel ? `tel:${currentSite.altPhoneTel}` : altTelLink
   const currentDirectionsLink = currentSite.directionsLink ?? directionsLink
-  const currentWhatsApp = (message) => backendWhatsAppLink(currentSite, message) ?? waLink(message)
   const letters = [...(footer.wordmark || "G'HOST VILLA")]
   const socials = [
     { icon: 'insta', label: 'Instagram', href: currentSite.social.instagram },
@@ -39,9 +39,9 @@ export default function Footer() {
               {footer.heroTitle || 'Your next escape starts up here.'}
             </h2>
             <p className="mt-5 max-w-lg text-lg text-white/80">{footer.heroSubtitle || 'A private villa stay, a table with a view, and a slower pace for a little while.'}</p>
-            <a href={currentWhatsApp("Hello G'Host Villa! I'd like to book a stay.")} target="_blank" rel="noopener noreferrer" className="mt-8 inline-flex min-h-12 items-center rounded-full bg-sun px-7 text-[0.7rem] font-bold uppercase tracking-[0.15em] text-white transition-colors hover:bg-sun-dark">
-              {footer.heroCtaLabel || 'Book a stay'}
-            </a>
+            <Link href="/rooms" className="mt-8 inline-flex min-h-12 items-center rounded-full bg-sun px-7 text-[0.7rem] font-bold uppercase tracking-[0.15em] text-white transition-colors hover:bg-sun-dark">
+              {footer.heroCtaLabel || 'Browse rooms'}
+            </Link>
           </div>
         </div>
       </section>
@@ -78,13 +78,8 @@ export default function Footer() {
           <div>
             <p className="text-[0.68rem] font-bold uppercase tracking-[0.2em] text-sage-light">{footer.contactHeading || 'Get in touch'}</p>
             <ul className="mt-4 space-y-3 text-base text-white/80">
-              <li className="flex flex-wrap gap-2.5 pb-1">
-                <a href={currentWhatsApp()} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 w-full items-center justify-center gap-2 whitespace-nowrap rounded-full sm:w-auto bg-sun px-5 text-sm font-bold text-white transition-colors hover:bg-sun-dark"><MessageCircle className="h-4 w-4 shrink-0" aria-hidden="true" />WhatsApp</a>
-                <a href={currentTelLink} className="inline-flex min-h-11 w-full items-center justify-center gap-2 whitespace-nowrap rounded-full sm:w-auto border border-white/40 px-5 text-sm font-bold text-white transition-colors hover:border-sun hover:text-sun"><Phone className="h-4 w-4 shrink-0" aria-hidden="true" />Call now</a>
-              </li>
               <li><a href={currentTelLink} className="transition-colors hover:text-sun">{currentSite.phoneDisplay}</a></li>
               <li><a href={currentAltTelLink} className="transition-colors hover:text-sun">{currentSite.altPhoneDisplay}</a></li>
-              <li><a href={currentWhatsApp()} target="_blank" rel="noopener noreferrer" className="transition-colors hover:text-sun">WhatsApp us</a></li>
               <li><a href={`mailto:${currentSite.email}`} className="transition-colors hover:text-sun">{currentSite.email}</a></li>
               <li className="max-w-xs text-sm leading-relaxed">
                 {String(currentSite.address || '').replace(/,?\s*Ranipauwa\s*\(Fulbari\)/i, '')}
