@@ -1,7 +1,7 @@
 'use client'
 
 import { lucideByName } from '../lib/lucideByName'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import {
   ArrowRight,
@@ -21,6 +21,13 @@ import { packages, packageFaqs } from '../data/packages.js'
 import { rooms } from '../data/rooms.js'
 import { site, telLink, waLink } from '../data/site.js'
 import { backendMediaUrl, backendWhatsAppLink, useBackendData } from '../lib/backend.jsx'
+import PackagePrice from '../components/PackagePrice.jsx'
+import {
+  buildPackageEnquiryMessage,
+  getDefaultPackageGuestCount,
+  getPackageGuestLimits,
+  normalizePackageGuestCount,
+} from '../lib/packagePricing.js'
 
 const isVideoSlot = (slot) =>
   !!slot?.src && (slot.type === 'video' || (slot.type !== 'image' && /\.(mp4|webm|mov)(\?|$)/i.test(slot.src)))
@@ -49,10 +56,20 @@ export default function PackageDetailPage({ pkg: initialPkg }) {
   const currentTel = currentSite.phoneTel ? `tel:${currentSite.phoneTel}` : telLink
   const currentWhatsApp = (message) => backendWhatsAppLink(currentSite, message) ?? waLink(message)
 
-  const [guests, setGuests] = useState(pkg.defaultGuests || '4')
+  const guestLimits = getPackageGuestLimits(pkg)
+  const [guests, setGuests] = useState(() => getDefaultPackageGuestCount(pkg))
   const [dates, setDates] = useState('')
   const [selectedExtras, setSelectedExtras] = useState([])
   const [notes, setNotes] = useState('')
+
+  useEffect(() => {
+    const requestedGuests = new URLSearchParams(window.location.search).get('guests')
+    setGuests((current) =>
+      normalizePackageGuestCount(pkg, requestedGuests) ??
+      normalizePackageGuestCount(pkg, current) ??
+      getDefaultPackageGuestCount(pkg),
+    )
+  }, [pkg.id, guestLimits?.minGuests, guestLimits?.maxGuests])
 
   const photos = pkg.gallery?.length ? pkg.gallery : [pkg.image, '/images/pyramid.webp', '/images/garden.webp']
   const slots = {
@@ -74,14 +91,14 @@ export default function PackageDetailPage({ pkg: initialPkg }) {
 
   const handleBookPackage = (e) => {
     e.preventDefault()
-    const lines = [
-      `Hello G'Host Villa! I'd like to book the "${pkg.title}" (${pkg.badge}) package.`,
-      guests ? `Guests: ${guests}` : null,
-      dates ? `Preferred dates: ${dates}` : null,
-      selectedExtras.length ? `Add-ons: ${selectedExtras.join(', ')}` : null,
-      notes.trim() ? `Notes: ${notes.trim()}` : null,
-    ].filter(Boolean)
-    window.open(currentWhatsApp(lines.join('\n')), '_blank', 'noopener,noreferrer')
+    const message = buildPackageEnquiryMessage(pkg, guests, {
+      intent: 'book',
+      dates,
+      extras: selectedExtras,
+      notes,
+      includeBadge: true,
+    })
+    window.open(currentWhatsApp(message), '_blank', 'noopener,noreferrer')
   }
 
   const iconMap = { Users, BedDouble, Coffee, Clock, CalendarDays, MapPin, Check }
@@ -135,18 +152,15 @@ export default function PackageDetailPage({ pkg: initialPkg }) {
             </h1>
             <p className="mt-2 flex items-center gap-1.5 text-sm text-forest/70">
               <MapPin className="h-4 w-4 text-sun-text" aria-hidden="true" />
-              <span>{pkg.locationLabel || content.detailLocationLabel || 'Sarangkot, Pokhara'} · {pkg.note}</span>
+              <span>{pkg.locationLabel || content.detailLocationLabel || 'Sarangkot, Pokhara'}</span>
             </p>
           </div>
 
           <div className="text-left sm:text-right">
             <p className="text-[0.68rem] font-bold uppercase tracking-[0.14em] text-forest/55">
-              {content.cardRateLabel || 'Starting rate'}
+              Package pricing
             </p>
-            <p className="font-display text-2xl font-bold text-forest sm:text-3xl">
-              {pkg.price}
-            </p>
-            <p className="text-xs text-forest/60">{pkg.note}</p>
+            <PackagePrice pkg={pkg} guests={guests} compact />
           </div>
         </div>
       </header>
@@ -178,10 +192,9 @@ export default function PackageDetailPage({ pkg: initialPkg }) {
               <p className="text-[0.65rem] font-bold uppercase tracking-[0.14em] text-sun-text">
                 {pkg.badge}
               </p>
-              <p className="mt-1 font-display text-2xl font-bold text-forest">
-                {pkg.price}
-              </p>
-              <p className="text-xs text-forest/60">{pkg.note}</p>
+              <div className="mt-1">
+                <PackagePrice pkg={pkg} guests={guests} compact />
+              </div>
             </div>
 
             <form onSubmit={handleBookPackage} className="mt-4 space-y-3.5">
@@ -190,12 +203,18 @@ export default function PackageDetailPage({ pkg: initialPkg }) {
                   Guests
                   <input
                     type="number"
-                    min="1"
-                    max="30"
-                    value={guests}
-                    onChange={(e) => setGuests(e.target.value)}
+                    min={guestLimits?.minGuests}
+                    max={guestLimits?.maxGuests ?? undefined}
+                    step="1"
+                    value={guests ?? ''}
+                    disabled={!guestLimits}
+                    onChange={(e) => {
+                      const nextGuests = normalizePackageGuestCount(pkg, e.target.value)
+                      if (nextGuests !== null) setGuests(nextGuests)
+                    }}
                     className="mt-1 w-full rounded-xl border border-forest/20 bg-white px-3 py-2 text-sm font-semibold text-forest outline-none focus:border-forest"
                   />
+                  {!guestLimits && <span className="mt-1 block normal-case tracking-normal">Guest limits unavailable; please enquire.</span>}
                 </label>
                 <label className="block text-[0.68rem] font-bold uppercase tracking-[0.12em] text-forest/60">
                   Dates
@@ -468,12 +487,9 @@ export default function PackageDetailPage({ pkg: initialPkg }) {
                     </p>
                   </div>
                   <div className="mt-3 flex items-center justify-between border-t border-forest/10 pt-2.5">
-                    <span className="font-display text-sm font-bold text-forest">
-                      {other.price}{' '}
-                      <span className="font-body text-[0.68rem] font-normal text-forest/55">
-                        · {other.note}
-                      </span>
-                    </span>
+                    <div className="font-display text-sm font-bold text-forest">
+                      <PackagePrice pkg={other} guests={getDefaultPackageGuestCount(other)} compact />
+                    </div>
                     <span className="inline-flex items-center gap-1 text-xs font-bold text-forest group-hover:text-sun-text">
                       View <ArrowRight className="h-3.5 w-3.5" />
                     </span>

@@ -2,13 +2,20 @@
 
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
-import { AnimatePresence, animate, motion, useMotionValue, useMotionValueEvent, useScroll, useTransform } from 'framer-motion'
+import { AnimatePresence, motion, useMotionValueEvent, useScroll, useTransform } from 'framer-motion'
 import {
   ArrowRight, Bath, BedDouble, Check, CheckCheck, Coffee, ListChecks, MapPin, MessageCircle, Minus, Phone, Plus, ShieldCheck, Utensils, Wifi,
 } from 'lucide-react'
 import { useKitchenStatus } from '../lib/kitchen.js'
 import { useBackendData, backendMediaUrl } from '../lib/backend.jsx'
 import { lucideByName } from '../lib/lucideByName'
+import PackagePrice from './PackagePrice.jsx'
+import {
+  buildPackageEnquiryMessage,
+  getDefaultPackageGuestCount,
+  getPackageGuestLimits,
+  normalizePackageGuestCount,
+} from '../lib/packagePricing.js'
 
 const ease = [0.22, 1, 0.36, 1]
 
@@ -338,22 +345,6 @@ export function BookingFlow({ whatsapp, tel }) {
 /*  0 · Package picker: photos, a live price estimate, the day plan    */
 /* ------------------------------------------------------------------ */
 
-const digits = (str) => Number(String(str ?? '').replace(/[^\d]/g, '')) || 0
-const guestRange = (str) => {
-  const m = String(str ?? '').match(/(\d+)\s*[–-]\s*(\d+)/)
-  return m ? [Number(m[1]), Number(m[2])] : [1, 30]
-}
-
-function CountTo({ value }) {
-  const mv = useMotionValue(value)
-  const text = useTransform(mv, (v) => Math.round(v).toLocaleString('en-US'))
-  useEffect(() => {
-    const controls = animate(mv, value, { duration: 0.5, ease })
-    return () => controls.stop()
-  }, [value, mv])
-  return <motion.span>{text}</motion.span>
-}
-
 export function PackagePicker({ packages, whatsapp, terms = [] }) {
   const backend = useBackendData()
   const allRooms = backend?.stays?.rooms
@@ -364,17 +355,18 @@ export function PackagePicker({ packages, whatsapp, terms = [] }) {
   const pkg = packages.find((p) => p.id === id) ?? packages[0]
   if (!pkg) return null
 
-  const [min, rangeMax] = guestRange(pkg.guestsRange)
-  const upTo = String(pkg.guestsRange ?? '').match(/up to\s*(\d+)/i)
-  const max = upTo ? Number(upTo[1]) : rangeMax
-  const fallback = Math.min(max, Math.max(min, Number(pkg.defaultGuests) || min))
-  const guests = guestsById[pkg.id] ?? fallback
-  const setGuests = (n) => setGuestsById((g) => ({ ...g, [pkg.id]: Math.min(max, Math.max(min, n)) }))
-  const perPerson = /per person/i.test(pkg.note || '')
-  const rate = digits(pkg.price)
+  const limits = getPackageGuestLimits(pkg)
+  const min = limits?.minGuests
+  const max = limits?.maxGuests
+  const fallback = getDefaultPackageGuestCount(pkg)
+  const guests = normalizePackageGuestCount(pkg, guestsById[pkg.id] ?? fallback)
+  const setGuests = (value) => {
+    const nextGuests = normalizePackageGuestCount(pkg, value)
+    if (nextGuests !== null) setGuestsById((current) => ({ ...current, [pkg.id]: nextGuests }))
+  }
   const gallery = pkg.gallery?.length ? pkg.gallery : [pkg.image]
   const itinerary = pkg.itinerary ?? []
-  const message = `Hello G'Host Villa! I'd like to plan the "${pkg.title}" package for ${guests} ${guests === 1 ? 'guest' : 'guests'}.`
+  const message = buildPackageEnquiryMessage(pkg, guests)
 
   const choose = (nextId) => { setId(nextId); setShot(0); setStep(0) }
 
@@ -491,29 +483,17 @@ export function PackagePicker({ packages, whatsapp, terms = [] }) {
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
                 <p className="text-base font-semibold text-forest">How many guests?</p>
                 <div className="inline-flex w-fit items-center rounded-full bg-white">
-                  <button type="button" aria-label="Fewer guests" onClick={() => setGuests(guests - 1)} disabled={guests <= min} className="grid h-12 w-12 place-items-center rounded-full hover:bg-forest/5 disabled:opacity-30">
+                  <button type="button" aria-label="Fewer guests" onClick={() => setGuests(guests - 1)} disabled={guests === null || guests <= min} className="grid h-12 w-12 place-items-center rounded-full hover:bg-forest/5 disabled:opacity-30">
                     <Minus className="h-5 w-5" aria-hidden="true" />
                   </button>
-                  <span className="min-w-9 text-center text-lg font-semibold tabular-nums" aria-live="polite">{guests}</span>
-                  <button type="button" aria-label="More guests" onClick={() => setGuests(guests + 1)} disabled={guests >= max} className="grid h-12 w-12 place-items-center rounded-full hover:bg-forest/5 disabled:opacity-30">
+                  <span className="min-w-9 text-center text-lg font-semibold tabular-nums" aria-live="polite">{guests ?? '—'}</span>
+                  <button type="button" aria-label="More guests" onClick={() => setGuests(guests + 1)} disabled={guests === null || (max !== null && guests >= max)} className="grid h-12 w-12 place-items-center rounded-full hover:bg-forest/5 disabled:opacity-30">
                     <Plus className="h-5 w-5" aria-hidden="true" />
                   </button>
                 </div>
               </div>
               <div className="mt-4 border-t border-forest/10 pt-4">
-                {perPerson && rate > 0 ? (
-                  <>
-                    <p className="font-display text-4xl font-semibold tracking-[-0.03em] text-forest">
-                      <span className="text-xl font-medium text-forest/60">NPR </span><CountTo value={rate * guests} />
-                    </p>
-                    <p className="mt-1 text-sm leading-snug text-forest/65">Starting estimate: NPR {rate.toLocaleString('en-US')} per person × {guests}. We confirm the final quote on WhatsApp.</p>
-                  </>
-                ) : (
-                  <>
-                    <p className="font-display text-3xl font-semibold tracking-[-0.03em] text-forest">{pkg.price}</p>
-                    <p className="mt-1 text-sm leading-snug text-forest/65">{pkg.note}</p>
-                  </>
-                )}
+                <PackagePrice pkg={pkg} guests={guests} />
               </div>
             </div>
 
@@ -521,7 +501,7 @@ export function PackagePicker({ packages, whatsapp, terms = [] }) {
               <a href={whatsapp(message)} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-sun px-6 text-base font-semibold text-white transition hover:bg-sun-dark active:scale-[0.98]">
                 <MessageCircle className="h-5 w-5" aria-hidden="true" /> Plan this on WhatsApp
               </a>
-              <Link href={`/packages/${pkg.id}`} className="inline-flex min-h-12 items-center justify-center gap-1.5 text-base font-semibold text-forest underline decoration-sun decoration-2 underline-offset-4">
+              <Link href={`/packages/${pkg.id}${guests ? `?guests=${guests}` : ''}`} className="inline-flex min-h-12 items-center justify-center gap-1.5 text-base font-semibold text-forest underline decoration-sun decoration-2 underline-offset-4">
                 Full details <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
             </div>

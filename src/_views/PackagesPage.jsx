@@ -11,6 +11,25 @@ import { extras, packageFaqs, packages } from '../data/packages.js'
 import { reviews } from '../data/reviews.js'
 import { site, waLink } from '../data/site.js'
 import { backendWhatsAppLink, useBackendData } from '../lib/backend.jsx'
+import {
+  getDefaultPackageGuestCount,
+  getPackageGuestLimits,
+  normalizePackageGuestCount,
+} from '../lib/packagePricing.js'
+
+const packageIdByOccasion = {
+  'Couple escape': 'couple',
+  'Group weekend': 'family',
+  'Full villa buyout': 'buyout',
+}
+
+const normalizeEnquiryGuests = (value) => {
+  const guests = Number(value)
+  return Number.isSafeInteger(guests) && guests > 0 ? guests : null
+}
+
+const normalizePlannerGuests = (pkg, value) =>
+  normalizePackageGuestCount(pkg, value) ?? normalizeEnquiryGuests(value)
 
 export default function PackagesPage() {
   const backend = useBackendData()
@@ -35,6 +54,8 @@ export default function PackagesPage() {
   const currentWhatsApp = (message) => backendWhatsAppLink(currentSite, message) ?? waLink(message)
   const [openFaq, setOpenFaq] = useState(0)
   const [enquiry, setEnquiry] = useState({ occasion: 'Group weekend', guests: '8', dates: '', name: '', notes: '' })
+  const plannerPackage = currentPackages.find((pkg) => pkg.id === packageIdByOccasion[enquiry.occasion])
+  const plannerGuestLimits = getPackageGuestLimits(plannerPackage)
 
   const sendGroupEnquiry = (event) => {
     event.preventDefault()
@@ -92,7 +113,17 @@ export default function PackagesPage() {
                   <CustomSelect
                     ariaLabel="Package or Occasion"
                     value={enquiry.occasion}
-                    onChange={(val) => setEnquiry({ ...enquiry, occasion: val })}
+                    onChange={(val) => {
+                      const nextPackage = currentPackages.find((pkg) => pkg.id === packageIdByOccasion[val])
+                      const nextGuests = nextPackage
+                        ? normalizePlannerGuests(nextPackage, enquiry.guests) ?? getDefaultPackageGuestCount(nextPackage)
+                        : normalizeEnquiryGuests(enquiry.guests)
+                      setEnquiry((current) => ({
+                        ...current,
+                        occasion: val,
+                        guests: nextGuests === null ? '' : String(nextGuests),
+                      }))
+                    }}
                     options={[
                       { value: 'Couple escape', label: 'Couple escape' },
                       { value: 'Group weekend', label: 'Group weekend' },
@@ -104,8 +135,11 @@ export default function PackagesPage() {
                 </div>
                 <label className="block text-xs font-bold uppercase tracking-[0.12em] text-forest/60">
                   Guests
-                  <input type="number" min="1" max="30" value={enquiry.guests}
-                    onChange={(e) => setEnquiry({ ...enquiry, guests: e.target.value })}
+                  <input type="number" min={plannerGuestLimits?.minGuests ?? 1} max={plannerGuestLimits?.maxGuests ?? undefined} step="1" value={enquiry.guests}
+                    onChange={(e) => {
+                      const nextGuests = normalizePlannerGuests(plannerPackage, e.target.value)
+                      if (nextGuests !== null) setEnquiry((current) => ({ ...current, guests: String(nextGuests) }))
+                    }}
                     className={`${field} normal-case tracking-normal`} />
                 </label>
               </div>
